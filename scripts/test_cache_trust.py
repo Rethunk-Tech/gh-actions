@@ -23,10 +23,6 @@ class CacheTrust(unittest.TestCase):
                     self.assertIn(GUARD, s)
                     self.assertIn("runner.arch", s)
 
-    def test_floating_major_requires_a_commit_on_main(self) -> None:
-        text = (ROOT / ".github/workflows/release.yml").read_text()
-        self.assertIn('git merge-base --is-ancestor "$TAG^{commit}" origin/main', text)
-
 
 if __name__ == "__main__":
     unittest.main()

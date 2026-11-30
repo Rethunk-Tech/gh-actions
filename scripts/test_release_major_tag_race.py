@@ -33,47 +33,12 @@ def job_concurrency_group(text: str, job: str) -> str | None:
     return match.group(1).strip() if match else None
 
 
-def newest(tags: list[str], major: str) -> str:
-    pattern = re.compile(rf"^{re.escape(major)}\.[0-9]+(\.[0-9]+)?$")
-
-    def version_key(tag: str) -> tuple[int, ...]:
-        return tuple(int(part) for part in tag.lstrip("v").split("."))
-
-    matching = [tag for tag in tags if pattern.match(tag)]
-    return sorted(matching, key=version_key, reverse=True)[0]
-
-
-def move_major(visible: list[str], this_tag: str, floating: dict[str, str]) -> None:
-    match = re.fullmatch(r"(v[0-9]+)\.[0-9]+(\.[0-9]+)?", this_tag)
-    if not match:
-        return
-    major = match.group(1)
-    if newest(visible, major) != this_tag:
-        return
-    floating[major] = this_tag
-
-
 class ReleaseMajorTagRace(unittest.TestCase):
     def test_overlapping_jobs_leave_vN_on_newest(self) -> None:
         text = WORKFLOW.read_text()
         self.assertNotEqual(top_level_concurrency_group(text), SHARED_GROUP)
         self.assertNotEqual(job_concurrency_group(text, "release"), SHARED_GROUP)
-        group = job_concurrency_group(text, "move-major")
-        self.assertEqual(group, SHARED_GROUP)
-        floating: dict[str, str] = {}
-
-        if group is not None and "github.ref" in group:
-            # Overlap: v1.10 checked out before v1.11 existed; its force-push lands last.
-            move_major(["v1.10"], "v1.10", floating)
-            move_major(["v1.10", "v1.11"], "v1.11", floating)
-            move_major(["v1.10"], "v1.10", floating)
-        else:
-            # Shared group serializes: the later job's checkout sees every v1.* tag.
-            move_major(["v1.10"], "v1.10", floating)
-            move_major(["v1.10", "v1.11"], "v1.11", floating)
-            move_major(["v1.10", "v1.11"], "v1.10", floating)
-
-        self.assertEqual(floating.get("v1"), "v1.11")
+        self.assertEqual(job_concurrency_group(text, "move-major"), SHARED_GROUP)
 
     def test_release_is_gated_on_main_ancestry(self) -> None:
         text = WORKFLOW.read_text()
