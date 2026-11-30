@@ -104,6 +104,9 @@ if [ -z "$only" ] && [ "$selftest" != 0 ]; then
     done
     echo "act-callers: scoped to ${tested:-no actions} since ${base:0:12}"
   fi
+  # act names a job's container from workflow name + job name alone, so the copy's name must not
+  # equal any caller's ("CI"), or its lint job collides with theirs.
+  yq -i '.name = "CI self-tests"' "$self/.github/workflows/ci.yml"
   git -C "$self" init -q
   git -C "$self" add -A
   git -C "$self" -c user.name=act -c user.email=act@local commit -qm act
@@ -115,7 +118,7 @@ if [ -z "$only" ] && [ "$selftest" != 0 ]; then
 fi
 
 # Pass 1 makes every pin copy before anything runs in parallel; the jobs are then started together.
-c_name=() c_dir=() c_wf=() c_job=() c_extra=() c_args=()
+c_name=() c_dir=() c_wf=() c_job=() c_extra=() c_args=() c_key=()
 while read -r repo wf job extra; do
   case "$repo" in '' | '#'*) continue ;; esac
   [ -z "$only" ] || [[ $repo == *"$only"* ]] || continue
@@ -141,12 +144,15 @@ while read -r repo wf job extra; do
     }
     args+=(--local-repository "Rethunk-Tech/gh-actions@$p=$copy")
   done
+  # act's container name derives only from workflow name + job name, so equal pairs must not overlap.
+  key=$(yq ".name + \"/\" + (.jobs.\"$job\".name // \"$job\")" "$dir/.github/workflows/$wf" | tr -c 'A-Za-z0-9\n' _)
+  c_key+=("$key")
   c_name+=("$repo") c_dir+=("$dir") c_wf+=("$wf") c_job+=("$job") c_extra+=("$extra") c_args+=("${args[*]}")
 done < <([ "$selftest" = only ] || cat "$here/scripts/act-callers.txt")
 ran=${#c_name[@]}
 
 # Each caller gets its own cache dir (a shared cache db would be contended, and this one stays warm
-# between runs); results go to $tmp/rc.* and are reported in order after the wait.
+# between runs); callers sharing a container name (c_key) take turns; results go to $tmp/rc.* and are reported in order after the wait.
 run_caller() {
   local i=$1 log cache
   local -a pinargs
@@ -156,8 +162,8 @@ run_caller() {
   mkdir -p "$cache"
   local t=$SECONDS rc=0
   # shellcheck disable=SC2086 # extra holds the caller line's own act flags
-  (cd "${c_dir[i]}" && act push -W ".github/workflows/${c_wf[i]}" -j "${c_job[i]}" "${pinargs[@]}" \
-    -P "ubuntu-latest=$image" --pull=false --rm --cache-server-path "$cache" ${c_extra[i]}) >"$log" 2>&1 || rc=$?
+  (flock 9 && cd "${c_dir[i]}" && act push -W ".github/workflows/${c_wf[i]}" -j "${c_job[i]}" "${pinargs[@]}" \
+    -P "ubuntu-latest=$image" --pull=false --rm --cache-server-path "$cache" ${c_extra[i]}) 9>"$tmp/lock.${c_key[i]}" >"$log" 2>&1 || rc=$?
   echo "$rc $((SECONDS - t))" >"$tmp/rc.$i"
 }
 report() { # NAME LOG LABEL
