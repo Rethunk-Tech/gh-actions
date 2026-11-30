@@ -51,7 +51,7 @@ FROM catthehacker/ubuntu:act-latest
 RUN missing=""; for t in shellcheck; do command -v "$t" >/dev/null || missing="$missing $t"; done; \
     if [ -n "$missing" ]; then apt-get update && apt-get install -y --no-install-recommends $missing && rm -rf /var/lib/apt/lists/*; fi
 RUN command -v rustup >/dev/null || { \
-      curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none; }
+      curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable; }
 ENV PATH=/root/.cargo/bin:$PATH
 RUN command -v google-chrome >/dev/null || { \
       curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && \
@@ -70,23 +70,15 @@ if [ -z "$only" ] && [ "$selftest" != 0 ]; then
   git -C "$self" init -q
   git -C "$self" add -A
   git -C "$self" -c user.name=act -c user.email=act@local commit -qm act
-  log="$logs/self-tests.log"
   # all-checks needs the Windows jobs act skips, so it always fails; any other failed job counts.
-  act_selftests() { (cd "$self" && act push -W .github/workflows/ci.yml --concurrent-jobs 1 --matrix os:ubuntu-latest \
+  # act honours strategy.max-parallel, so setup-go's cold/warm pair stays ordered.
+  act_selftests() { (cd "$self" && act push -W .github/workflows/ci.yml --concurrent-jobs 6 --matrix os:ubuntu-latest \
     -P "ubuntu-latest=$image" --pull=false --rm --cache-server-path "$(mktemp -d "$tmp/cache.XXXXXX")" \
     --local-repository "Rethunk-Tech/gh-actions@$sha=$self"); }
-  act_selftests >"$log" 2>&1 || true
-  if ! grep -E "^Error: Job '.*' failed" "$log" | grep -qv "Job 'all-checks' failed" && grep -q "Job succeeded" "$log"; then
-    echo "act-callers: ok   self-tests ci.yml"
-    selftested=1
-  else
-    echo "act-callers: FAIL self-tests ci.yml"
-    grep -E '❌|::error|Error:' "$log" | tail -8 >&2
-    echo "act-callers: full log $log" >&2
-    fail=1
-  fi
 fi
 
+# Pass 1 makes every pin copy before anything runs in parallel; the jobs are then started together.
+c_name=() c_dir=() c_wf=() c_job=() c_extra=() c_args=()
 while read -r repo wf job extra; do
   case "$repo" in '' | '#'*) continue ;; esac
   [ -z "$only" ] || [[ $repo == *"$only"* ]] || continue
@@ -112,19 +104,58 @@ while read -r repo wf job extra; do
     }
     args+=(--local-repository "Rethunk-Tech/gh-actions@$p=$copy")
   done
-  log="$logs/$(basename "$repo")-$job.log"
-  ran=$((ran + 1))
+  c_name+=("$repo") c_dir+=("$dir") c_wf+=("$wf") c_job+=("$job") c_extra+=("$extra") c_args+=("${args[*]}")
+done < <([ "$selftest" = only ] || cat "$here/scripts/act-callers.txt")
+ran=${#c_name[@]}
+
+# Each caller gets its own cache dir (a shared cache db would be contended, and this one stays warm
+# between runs); results go to $tmp/rc.* and are reported in order after the wait.
+run_caller() {
+  local i=$1 log cache
+  local -a pinargs
+  log="$logs/$(basename "${c_name[i]}")-${c_job[i]}.log"
+  cache="$logs/cache/${c_name[i]//\//_}-${c_job[i]}"
+  read -r -a pinargs <<<"${c_args[i]}"
+  mkdir -p "$cache"
+  local t=$SECONDS rc=0
   # shellcheck disable=SC2086 # extra holds the caller line's own act flags
-  if (cd "$dir" && act push -W ".github/workflows/$wf" -j "$job" "${args[@]}" \
-    -P "ubuntu-latest=$image" --pull=false --rm $extra) >"$log" 2>&1; then
-    echo "act-callers: ok   $repo $wf/$job"
+  (cd "${c_dir[i]}" && act push -W ".github/workflows/${c_wf[i]}" -j "${c_job[i]}" "${pinargs[@]}" \
+    -P "ubuntu-latest=$image" --pull=false --rm --cache-server-path "$cache" ${c_extra[i]}) >"$log" 2>&1 || rc=$?
+  echo "$rc $((SECONDS - t))" >"$tmp/rc.$i"
+}
+report() { # NAME LOG LABEL
+  local rc secs
+  read -r rc secs <"$tmp/rc.$1"
+  if [ "$rc" -eq 0 ]; then
+    echo "act-callers: ok   $3 (${secs}s)"
   else
-    echo "act-callers: FAIL $repo $wf/$job"
-    grep -E '❌|::error|Error:' "$log" | tail -8 >&2
-    echo "act-callers: full log $log" >&2
+    echo "act-callers: FAIL $3 (${secs}s)"
+    grep -E '❌|::error|Error:' "$2" | tail -8 >&2
+    echo "act-callers: full log $2" >&2
     fail=1
   fi
-done < <([ "$selftest" = only ] || cat "$here/scripts/act-callers.txt")
+}
+
+if [ -n "${self:-}" ]; then
+  (
+    t=$SECONDS
+    act_selftests >"$logs/self-tests.log" 2>&1 || true
+    # all-checks needs the Windows jobs act skips, so it always fails; any other failed job counts.
+    rc=1
+    if ! grep -E "^Error: Job '.*' failed" "$logs/self-tests.log" | grep -qv "Job 'all-checks' failed" && grep -q "Job succeeded" "$logs/self-tests.log"; then rc=0; fi
+    echo "$rc $((SECONDS - t))" >"$tmp/rc.self"
+  ) &
+fi
+for i in "${!c_name[@]}"; do run_caller "$i" & done
+wait
+
+if [ -n "${self:-}" ]; then
+  report self "$logs/self-tests.log" "self-tests ci.yml"
+  [ -s "$tmp/rc.self" ] && [ "$(cut -d' ' -f1 "$tmp/rc.self")" -eq 0 ] && selftested=1
+fi
+for i in "${!c_name[@]}"; do
+  report "$i" "$logs/$(basename "${c_name[i]}")-${c_job[i]}.log" "${c_name[i]} ${c_wf[i]}/${c_job[i]}"
+done
 
 echo "act-callers: $ran caller job(s) run, $skipped skipped, ref $ref"
 if [ "$fail" -eq 0 ] && [ "$selftested" -eq 1 ] && [ "$ran" -gt 0 ] && [ "$skipped" -eq 0 ] && [ -z "$only" ]; then
