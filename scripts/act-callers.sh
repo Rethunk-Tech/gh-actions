@@ -10,8 +10,9 @@
 # Self-tests: ci.yml's Linux jobs, run on a rewritten committed copy of REF with a fresh cache dir.
 # A full pass (self-tests and every caller ran and passed, none skipped, no ACT_CALLERS_ONLY) stamps REF's sha into
 # ~/.cache/nomad-hud/act-stamp, which nomad-hud's guard requires before a push, tag or pin bump, and each
-# action retested into act-stamp-actions ("action sha" lines). With a stamped ancestor, the self-tests run only
-# the actions changed since it (plus their `$/` users, scripts/act-scope.sh); other changes run them all.
+# action retested into act-stamp-actions ("action sha" lines). With a bare-stamped ancestor, the self-tests run
+# only the actions changed since it (plus their `$/` users, scripts/act-scope.sh) and write only their lines,
+# never the bare sha; other changes run every job and write both.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -64,7 +65,7 @@ RUN command -v google-chrome >/dev/null || { \
 DOCKERFILE
 
 fail=0 ran=0 skipped=0 selftested=0
-all_actions=() tested=""
+all_actions=() tested="" scope_set=""
 # ci.yml's self-tests are the only run of an action's own contract. Workarounds for act: the
 # rewritten tree is committed (gorelease refuses a dirty repo), and every run gets a fresh cache
 # dir because reset-self-test-caches needs `gh`, which the image lacks. Windows legs cannot run.
@@ -80,7 +81,18 @@ if [ -z "$only" ] && [ "$selftest" != 0 ]; then
   tested=$(printf '%s\n' "${all_actions[@]}")
   base=$(grep -m1 -E '^[0-9a-f]{40}$' "$stamp" 2>/dev/null || true)
   if [ -n "$base" ] && scoped=$(act_scope "$here" "$tmp/tree" "$base" "$sha"); then
-    tested=$scoped
+    tested=$scoped scope_set=1
+    # The pre-push hook reruns this after a pass: a scope already stamped at this sha has nothing left to run.
+    if [ -z "$selftest" ] && [ -n "$tested" ]; then
+      stamped=1
+      while read -r a; do
+        grep -qx "$a $sha" "$stamp-actions" 2>/dev/null || stamped=0
+      done <<<"$tested"
+      [ "$stamped" -eq 0 ] || {
+        echo "act-callers: $ref already passed for the changed actions, per-action stamp is current"
+        exit 0
+      }
+    fi
     ci="$self/.github/workflows/ci.yml"
     for j in $(yq '.jobs | keys | .[]' "$ci"); do
       a=""
@@ -194,7 +206,10 @@ if [ "$fail" -eq 0 ] && [ "$selftested" -eq 1 ] && [ "$ran" -gt 0 ] && [ "$skipp
     fi
   done >"$stamp-actions.tmp"
   mv "$stamp-actions.tmp" "$stamp-actions"
-  echo "$sha" >"$stamp.tmp"
-  mv "$stamp.tmp" "$stamp"
+  # The bare sha claims every action passed, so only a run of every job writes it.
+  if [ -z "$scope_set" ]; then
+    echo "$sha" >"$stamp.tmp"
+    mv "$stamp.tmp" "$stamp"
+  fi
 fi
 exit "$fail"

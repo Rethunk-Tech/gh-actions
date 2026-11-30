@@ -115,7 +115,7 @@ passes clean.
 
 The only thing that catches a broken expression, a bad cache key, or a caching mechanism that
 silently never saves is actually running the action — locally with [`act`](https://github.com/nektos/act)
-before committing (`scripts/act-callers.sh`, run by the lefthook pre-push hook whenever a file under an action directory or `scripts/` changes, runs `ci.yml`'s Linux self-test jobs and then the callers in `scripts/act-callers.txt` against this tree; both must pass for it to stamp the sha), and in CI via `.github/workflows/ci.yml`'s self-test jobs (`test-setup-bun-cold`
+before committing (`scripts/act-callers.sh`, run by the lefthook pre-push hook whenever a file under an action directory or `scripts/` changes, runs `ci.yml`'s Linux self-test jobs and then the callers in `scripts/act-callers.txt` against this tree; both must pass for it to stamp; after a bare-stamped ancestor only the changed actions' self-tests and their `$/` users run, and it writes `action sha` lines to `~/.cache/nomad-hud/act-stamp-actions` alone, while a run of every job also writes the whole-sha `act-stamp`, the only stamp a reusable-workflow pin accepts), and in CI via `.github/workflows/ci.yml`'s self-test jobs (`test-setup-bun-cold`
 → `test-setup-bun-warm`, same pattern for `setup-nextjs-bun`, `setup-go`, `setup-python` and
 `setup-rust`) after. Each gate-bearing action also gets a fixture that compiles/imports and
 passes without its gate, so only the gate can catch it:
