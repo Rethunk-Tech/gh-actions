@@ -89,6 +89,50 @@ export const annotation = (
 ): string =>
 	`::${level}::${message.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A")}`;
 
+/**
+ * Drops fixable findings the repo ignored (each becomes a warning), and warns about an
+ * ignore entry that matches no advisory so it gets removed.
+ */
+export function applyIgnores(
+	classified: { fixable: Finding[]; unfixable: Finding[] },
+	ignores: Map<string, string>,
+): { fixable: Finding[]; unfixable: Finding[]; warnings: string[] } {
+	const warnings: string[] = [];
+	const seen = new Set<string>();
+	const fixable = classified.fixable.filter((f) => {
+		const id = ghsaOf(f.advisory);
+		const reason = id === undefined ? undefined : ignores.get(id);
+		if (id === undefined || reason === undefined) {
+			return true;
+		}
+		seen.add(id);
+		warnings.push(
+			annotation(
+				"warning",
+				`${f.pkg}: ${id} ignored by .bun-audit-ignore: ${reason}`,
+			),
+		);
+		return false;
+	});
+	for (const f of classified.unfixable) {
+		const id = ghsaOf(f.advisory);
+		if (id !== undefined) {
+			seen.add(id);
+		}
+	}
+	for (const id of ignores.keys()) {
+		if (!seen.has(id)) {
+			warnings.push(
+				annotation(
+					"warning",
+					`.bun-audit-ignore: ${id} matches no advisory; remove it`,
+				),
+			);
+		}
+	}
+	return { fixable, unfixable: classified.unfixable, warnings };
+}
+
 /** Highest non-prerelease version on the registry, not the `latest` dist-tag — that tag can be moved onto an older release. */
 export async function latestVersion(pkg: string): Promise<string | undefined> {
 	try {
@@ -186,38 +230,9 @@ async function main(): Promise<number> {
 	const latest = Object.fromEntries(names.map((n, i) => [n, versions[i]]));
 	const ignores = parseIgnores(await ignoreFileText());
 	const classified = classify(report, latest);
-	const seen = new Set<string>();
-	const fixable = classified.fixable.filter((f) => {
-		const id = ghsaOf(f.advisory);
-		const reason = id === undefined ? undefined : ignores.get(id);
-		if (id === undefined || reason === undefined) {
-			return true;
-		}
-		seen.add(id);
-		console.log(
-			annotation(
-				"warning",
-				`${f.pkg}: ${id} ignored by .bun-audit-ignore: ${reason}`,
-			),
-		);
-		return false;
-	});
-	const { unfixable } = classified;
-	for (const f of unfixable) {
-		const id = ghsaOf(f.advisory);
-		if (id !== undefined) {
-			seen.add(id);
-		}
-	}
-	for (const id of ignores.keys()) {
-		if (!seen.has(id)) {
-			console.log(
-				annotation(
-					"warning",
-					`.bun-audit-ignore: ${id} matches no advisory; remove it`,
-				),
-			);
-		}
+	const { fixable, unfixable, warnings } = applyIgnores(classified, ignores);
+	for (const w of warnings) {
+		console.log(w);
 	}
 
 	for (const f of unfixable) {

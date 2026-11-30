@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "bun:test";
 import {
 	annotation,
+	applyIgnores,
 	classify,
 	ghsaOf,
 	latestVersion,
@@ -210,4 +211,29 @@ test("a .bun-audit-ignore symlink is not read into the log", async () => {
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
+});
+
+test("an ignored fixable advisory is dropped with a warning; an unmatched ignore is reported stale", () => {
+	const ignored = {
+		...advisory("<4.17.21"),
+		url: "https://github.com/advisories/GHSA-cccc-ffff-gggg",
+	};
+	const kept = {
+		...advisory("<1.0.0"),
+		url: "https://github.com/advisories/GHSA-hhhh-jjjj-mmmm",
+	};
+	const classified = classify(
+		{ lodash: [ignored], leftpad: [kept] },
+		{ lodash: "4.17.21", leftpad: "1.0.0" },
+	);
+	const ignores = new Map([
+		["GHSA-cccc-ffff-gggg", "not reachable"],
+		["GHSA-pppp-qqqq-rrrr", "old"],
+	]);
+	const result = applyIgnores(classified, ignores);
+	expect(result.fixable.map((f) => f.pkg)).toEqual(["leftpad"]);
+	expect(result.warnings).toEqual([
+		"::warning::lodash: GHSA-cccc-ffff-gggg ignored by .bun-audit-ignore: not reachable",
+		"::warning::.bun-audit-ignore: GHSA-pppp-qqqq-rrrr matches no advisory; remove it",
+	]);
 });
