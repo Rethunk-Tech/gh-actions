@@ -9,10 +9,14 @@
 # A ref whose sha is already stamped exits at once (the pre-push hook reruns this after the full pass).
 # Self-tests: ci.yml's Linux jobs, run on a rewritten committed copy of REF with a fresh cache dir.
 # A full pass (self-tests and every caller ran and passed, none skipped, no ACT_CALLERS_ONLY) stamps REF's sha into
-# ~/.cache/nomad-hud/act-stamp, which nomad-hud's guard requires before a push, tag or pin bump.
+# ~/.cache/nomad-hud/act-stamp, which nomad-hud's guard requires before a push, tag or pin bump, and each
+# action retested into act-stamp-actions ("action sha" lines). With a stamped ancestor, the self-tests run only
+# the actions changed since it (plus their `$/` users, scripts/act-scope.sh); other changes run them all.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
+# shellcheck source=scripts/act-scope.sh
+. "$here/scripts/act-scope.sh"
 ref=${1:-HEAD}
 src=${ACT_CALLERS_SRC:-$(bosun roots 2>/dev/null | grep com.github | head -1)}
 src=${src:-/usr/local/src/com.github}
@@ -60,6 +64,7 @@ RUN command -v google-chrome >/dev/null || { \
 DOCKERFILE
 
 fail=0 ran=0 skipped=0 selftested=0
+all_actions=() tested=""
 # ci.yml's self-tests are the only run of an action's own contract. Workarounds for act: the
 # rewritten tree is committed (gorelease refuses a dirty repo), and every run gets a fresh cache
 # dir because reset-self-test-caches needs `gh`, which the image lacks. Windows legs cannot run.
@@ -67,6 +72,26 @@ if [ -z "$only" ] && [ "$selftest" != 0 ]; then
   self="$tmp/self"
   cp -a "$tmp/tree" "$self"
   rewrite_self_refs "$self" "$sha"
+  # Scoped run: after a stamped sha, only the changed actions' test jobs run (the rest get `if: false`);
+  # an unresolvable change, or no stamped ancestor, runs them all.
+  for d in "$tmp/tree"/*/; do
+    [ -f "${d}action.yml" ] && all_actions+=("$(basename "$d")")
+  done
+  tested=$(printf '%s\n' "${all_actions[@]}")
+  base=$(grep -m1 -E '^[0-9a-f]{40}$' "$stamp" 2>/dev/null || true)
+  if [ -n "$base" ] && scoped=$(act_scope "$here" "$tmp/tree" "$base" "$sha"); then
+    tested=$scoped
+    ci="$self/.github/workflows/ci.yml"
+    for j in $(yq '.jobs | keys | .[]' "$ci"); do
+      a=""
+      for c in "${all_actions[@]}"; do
+        case "$j" in "test-$c" | "test-$c-"*) [ ${#c} -gt ${#a} ] && a=$c ;; esac
+      done
+      [ -n "$a" ] || continue
+      [[ $'\n'$tested$'\n' == *$'\n'$a$'\n'* ]] || yq -i ".jobs.\"$j\".if = \"false\"" "$ci"
+    done
+    echo "act-callers: scoped to ${tested:-no actions} since ${base:0:12}"
+  fi
   git -C "$self" init -q
   git -C "$self" add -A
   git -C "$self" -c user.name=act -c user.email=act@local commit -qm act
@@ -160,7 +185,16 @@ done
 echo "act-callers: $ran caller job(s) run, $skipped skipped, ref $ref"
 if [ "$fail" -eq 0 ] && [ "$selftested" -eq 1 ] && [ "$ran" -gt 0 ] && [ "$skipped" -eq 0 ] && [ -z "$only" ]; then
   mkdir -p "$(dirname "$stamp")"
-  git -C "$here" rev-parse "$ref" >"$stamp.tmp"
+  # act-stamp-actions: one "action sha" line per action, kept from earlier runs unless retested now.
+  for a in "${all_actions[@]}"; do
+    if [[ $'\n'$tested$'\n' == *$'\n'$a$'\n'* ]]; then
+      echo "$a $sha"
+    else
+      awk -v a="$a" '$1 == a' "$stamp-actions" 2>/dev/null || true
+    fi
+  done >"$stamp-actions.tmp"
+  mv "$stamp-actions.tmp" "$stamp-actions"
+  echo "$sha" >"$stamp.tmp"
   mv "$stamp.tmp" "$stamp"
 fi
 exit "$fail"

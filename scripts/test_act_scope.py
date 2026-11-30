@@ -1,0 +1,60 @@
+"""act_scope (scripts/act-scope.sh) picks the actions whose self-tests rerun, or says to run them all."""
+
+from __future__ import annotations
+
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+SCOPE = Path(__file__).resolve().parent / "act-scope.sh"
+
+
+def git(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+
+
+class ActScope(unittest.TestCase):
+    def test_scope(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            git(repo, "init", "-q")
+            for name, body in {"a": "runs: x", "b": "uses: $/a/inner", "c": "runs: y"}.items():
+                (repo / name).mkdir()
+                (repo / name / "action.yml").write_text(body)
+            (repo / ".github").mkdir()
+            (repo / ".github" / "ci.yml").write_text("x")
+            (repo / "README.md").write_text("x")
+            git(repo, "add", "-A")
+            git(repo, "commit", "-qm", "base")
+            base = git(repo, "rev-parse", "HEAD")
+
+            def scope_after(path: str) -> tuple[int, list[str]]:
+                git(repo, "reset", "-q", "--hard", base)
+                (repo / path).write_text("changed")
+                git(repo, "commit", "-qam", "change")
+                return self.scope(repo, base)
+
+            # A changed action pulls in the action that uses it through `$/`, and nothing else.
+            self.assertEqual(scope_after("a/action.yml"), (0, ["a", "b"]))
+            # A root-level doc reaches no action; a shared file may reach every one.
+            self.assertEqual(scope_after("README.md"), (0, []))
+            self.assertEqual(scope_after(".github/ci.yml")[0], 1)
+            # A base that is not an ancestor of the ref has no usable history.
+            git(repo, "checkout", "-q", "--orphan", "other")
+            git(repo, "commit", "-qm", "orphan", "--allow-empty")
+            self.assertEqual(self.scope(repo, base)[0], 1)
+
+    def scope(self, repo: Path, base: str) -> tuple[int, list[str]]:
+        script = f'. "{SCOPE}"; act_scope "{repo}" "{repo}" {base} HEAD'
+        run = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+        return run.returncode, sorted(run.stdout.split())
+
+
+if __name__ == "__main__":
+    unittest.main()

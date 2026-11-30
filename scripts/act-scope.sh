@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Sourced by act-callers.sh. act_scope REPO TREE BASE REF prints the actions whose self-tests must rerun:
+# those changed between BASE and REF plus every action that reaches one through `uses: $/<action>`.
+# Returns 1 (run everything) when BASE is not an ancestor of REF or a changed file is neither an action's
+# nor a root-level doc, since ci.yml, scripts and shared files can change any job.
+act_scope() {
+  local repo=$1 tree=$2 base=$3 ref=$4 actions=() d f top a b grew
+  local -A hit=()
+  for d in "$tree"/*/; do
+    [ -f "${d}action.yml" ] && actions+=("$(basename "$d")")
+  done
+  git -C "$repo" merge-base --is-ancestor "$base" "$ref" 2>/dev/null || return 1
+  while IFS= read -r f; do
+    case "$f" in
+      '') continue ;;
+      */*) top=${f%%/*} ;;
+      *) continue ;;
+    esac
+    [[ " ${actions[*]} " == *" $top "* ]] || return 1
+    hit[$top]=1
+  done < <(git -C "$repo" diff --name-only "$base" "$ref")
+  grew=1
+  while [ "$grew" = 1 ]; do
+    grew=0
+    for a in "${actions[@]}"; do
+      [ -z "${hit[$a]:-}" ] || continue
+      for b in "${!hit[@]}"; do
+        if grep -rqE "uses: \\\$/$b(/|[[:space:]]|$)" "$tree/$a"; then
+          hit[$a]=1
+          grew=1
+          break
+        fi
+      done
+    done
+  done
+  printf '%s\n' "${!hit[@]}"
+}
