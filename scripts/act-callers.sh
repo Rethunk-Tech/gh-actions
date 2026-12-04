@@ -185,7 +185,7 @@ if [ -n "${self:-}" ]; then
     act_selftests >"$logs/self-tests.log" 2>&1 || true
     # all-checks needs the Windows jobs act skips, so it always fails; any other failed job counts.
     rc=1
-    if ! grep -E "^Error: Job '.*' failed" "$logs/self-tests.log" | grep -qv "Job 'all-checks' failed" && grep -q "Job succeeded" "$logs/self-tests.log"; then rc=0; fi
+    if ! grep -qv "Job 'all-checks' failed" < <(grep -E "^Error: Job '.*' failed" "$logs/self-tests.log") && grep -q "Job succeeded" "$logs/self-tests.log"; then rc=0; fi
     echo "$rc $((SECONDS - t))" >"$tmp/rc.self"
   ) &
 fi
