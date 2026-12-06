@@ -138,7 +138,9 @@ passes without its gate, so only the gate can catch it:
 | `go-api-break` | `Parse` signature differs from the published go-semverish, undeclared in CHANGELOG |
 | `go-api-break-declared` | the same break, declared under CHANGELOG `[Unreleased]` `### Removed`, so it passes |
 | `bun-app-vulnerable` | lodash 4.17.20, an advisory with a shipped fix, shared with `audit-bun` |
-| `bun-app-failing` | one `bun test` assertion fails | A few things that are easy
+| `bun-app-failing` | one `bun test` assertion fails |
+
+A few things that are easy
 to get wrong when writing that kind of test:
 
 - **`actions/cache` saves in the job's *post* phase, after every main step completes.**
@@ -236,8 +238,8 @@ from a live URL has no equivalent pin.
 ## Gate budget
 
 Judge on CPU, since load from other work skews wall time. `gate` runs actionlint over the
-workflows and, for each of the twelve test fixtures `gate --list` runs under `.github/test-fixtures/`
-(`rust-app-broken` and `rust-app-unformatted` included), the
+workflows and, for each fixture `gate --list` detects under `.github/test-fixtures/`
+(`rust-app-broken` included), the
 fixture's own checks (biome for the JS ones; build, golangci-lint, test and govulncheck chained in
 one command for `go-app`, so the Go steps share one compile). The CI jobs that exercise the composite
 actions themselves need a GitHub runner and are not reproducible locally. The `go-app` chain is the
