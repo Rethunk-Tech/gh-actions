@@ -14,9 +14,7 @@ Conventional commits: `type(scope): subject`, e.g. `feat(setup-go): add Go toolc
 
 ## Before opening a PR
 
-1. Run `gate` from the repository root. It detects this repo's local checks (actionlint,
-   fixture gates, `bun test audit-bun`, `scripts/check-setup-bun-drift.py`, action.yml schema,
-   undeclared-input, tracked-fixture). CI self-tests of the composite actions need a GitHub
+1. Run `gate` from the repository root. It runs the steps `gate --list` shows. CI self-tests of the composite actions need a GitHub
    runner and are not what `gate` covers.
 2. Schema-validate any changed `action.yml`:
 

@@ -235,7 +235,7 @@ implements. A bare `curl | bash` alternative would also be a supply-chain *regre
 SHA-pinned action reference is an immutable, auditable artifact; a curl-piped install script
 from a live URL has no equivalent pin.
 
-## Gate budget
+## Gate
 
 Judge on CPU, since load from other work skews wall time. `gate` runs actionlint over the
 workflows and, for each fixture `gate --list` detects under `.github/test-fixtures/`
