@@ -235,7 +235,7 @@ from a live URL has no equivalent pin.
 
 ## Gate budget
 
-Budget: 10 s warm, 30 s cold; judge on CPU, since load from other work skews wall time. `gate` runs actionlint over the
+Judge on CPU, since load from other work skews wall time. `gate` runs actionlint over the
 workflows and, for each of the twelve test fixtures `gate --list` runs under `.github/test-fixtures/`
 (`rust-app-broken` and `rust-app-unformatted` included), the
 fixture's own checks (biome for the JS ones; build, golangci-lint, test and govulncheck chained in
