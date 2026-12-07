@@ -65,8 +65,8 @@ class SetupGoCacheKey(unittest.TestCase):
 
     def test_suffix_is_empty_by_default_and_on_the_primary_key_only(self) -> None:
         self.assertEqual(
-            ACTION.count("inputs.cache-key-suffix &&"), 2
-        )  # build and lint keys
+            ACTION.count("inputs.cache-key-suffix &&"), 3
+        )  # build, lint and recorded keys
         key = next(
             l
             for l in ACTION.splitlines()
