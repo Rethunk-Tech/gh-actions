@@ -143,4 +143,7 @@ exclude = [
   "rust-app-unformatted",
   "rust-app-vulnerable",
   "bun-app-failing",
+  # detect names the vuln step <dir>-vuln, which the entries above do not match.
+  "python-app-vulnerable-vuln",
+  "rust-app-vulnerable-vuln",
 ]
