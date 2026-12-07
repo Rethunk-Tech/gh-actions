@@ -1,0 +1,8 @@
+name: Delete superseded Go caches
+description: >
+  No-op in main; in post, after the earlier actions/cache step saved, deletes this ref's older
+  entries for the same OS, arch, Go version and job (post runs in reverse).
+runs:
+  using: node24
+  main: main.js
+  post: post.js

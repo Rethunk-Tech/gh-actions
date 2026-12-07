@@ -186,6 +186,8 @@ a lint-only job each restore the build cache they filled themselves — a lint j
 the race-test cache, even after a dependency bump (the same job's newest cache is restored).
 Only a job's first run falls back to the newest cache any job saved for the same Go version. Matrix legs share one job id and therefore one cache entry.
 
+**Superseded caches** — after a run saves a new build, module or lint cache, the action deletes that ref's other entries with the same OS, arch, Go version and job (lint: same OS, arch and lint version) through the REST API, so each `go.sum` change replaces an entry instead of adding ~0.86 GB. It needs `actions: write` on the job token (`permissions: { actions: write }` beside `contents: read`); without it, or on a fork's read-only token, it logs a notice and skips, and the job still passes. A cache hit saves nothing and deletes nothing, and other refs' entries are never touched.
+
 `cache-build` defaults to true. Set it to `"false"` to store the module cache only (no build cache, no prune). `cache` is off by default on tag and release events (see the note under Available actions); `cache: "false"` turns it off everywhere.
 
 `cache-key-suffix` (default empty) is appended to the build cache's primary key only; restore still falls back to the suffix-free prefix. A repo with a stable `go.mod` always hits the primary key, and a hit never saves, so its build cache freezes at the first save; a suffix that changes daily (`echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"` in an earlier step) saves a fresh one each day.
