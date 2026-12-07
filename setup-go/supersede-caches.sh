@@ -19,9 +19,14 @@ listing=$(gh api --paginate -X GET "repos/$GITHUB_REPOSITORY/actions/caches" \
 }
 # Absent means the save did not happen (failed, or another job won the race): delete nothing.
 printf '%s\n' "$listing" | cut -f2 | grep -Fxq -- "$key" || exit 0
+# The deps hash is hex, so what follows the first '-' after PREFIX is the caller's cache-key-suffix;
+# entries with another suffix belong to another caller and stay.
+tail_suffix() { local t="${1#"$prefix"}"; case "$t" in *-*) printf '%s' "${t#*-}" ;; esac; }
+want=$(tail_suffix "$key")
 printf '%s\n' "$listing" | while IFS=$'\t' read -r id k; do
   [ -n "$id" ] && [ "$k" != "$key" ] || continue
   case "$k" in "$prefix"*) ;; *) continue ;; esac
+  [ "$(tail_suffix "$k")" = "$want" ] || continue
   if gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" >/dev/null 2>&1; then
     echo "deleted superseded cache $k"
   else

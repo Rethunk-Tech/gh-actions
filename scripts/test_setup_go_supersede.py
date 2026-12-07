@@ -50,6 +50,11 @@ class SupersedeCaches(unittest.TestCase):
         deleted, _ = run(f"1\\t{PREFIX}old\\n2\\t{NEW}\\n3\\tsetup-go-Linux-X64-go1.26.5-other.x\\n")
         self.assertEqual(deleted.split(), ["repos/o/r/actions/caches/1"])
 
+    def test_other_cache_key_suffix_is_left_alone(self) -> None:
+        mine, other = PREFIX + "h2-daily", PREFIX + "h1-weekly"
+        deleted, _ = run(f"1\\t{PREFIX}h1-daily\\n2\\t{other}\\n3\\t{mine}\\n4\\t{PREFIX}h0\\n", key=mine)
+        self.assertEqual(deleted.split(), ["repos/o/r/actions/caches/1"])
+
     def test_cache_hit_or_unsaved_key_deletes_nothing(self) -> None:
         self.assertEqual(run(f"1\\t{PREFIX}old\\n", hit="true")[0], "")
         self.assertEqual(run(f"1\\t{PREFIX}old\\n")[0], "")

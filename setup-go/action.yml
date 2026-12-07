@@ -329,11 +329,8 @@ runs:
         HIT: ${{ steps.go-cache.outputs.cache-hit || steps.go-mod-cache.outputs.cache-hit }}
         PREFIX: ${{ inputs.cache-build != 'false' && 'setup-go-' || 'setup-go-mod-' }}${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ github.job }}.
       run: |
-        {
-          echo "SETUP_GO_SUPERSEDE_KEY=$KEY"
-          echo "SETUP_GO_SUPERSEDE_PREFIX=$PREFIX"
-          echo "SETUP_GO_SUPERSEDE_HIT=$HIT"
-        } >> "$GITHUB_ENV"
+        # A file, not GITHUB_ENV: the post step reads it, and the docs promise post steps only GITHUB_STATE.
+        printf '%s\n%s\n%s\n' "$KEY" "$PREFIX" "$HIT" > "$RUNNER_TEMP/setup-go-supersede"
 
     # Go's own trim only drops entries unused for five days, so each dependency change stacks
     # a new build generation on the restored one until the runner's disk fills. Go bumps an
