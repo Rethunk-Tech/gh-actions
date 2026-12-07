@@ -73,7 +73,7 @@ if [ -z "$only" ] && [ "$selftest" != 0 ]; then
   self="$tmp/self"
   cp -a "$tmp/tree" "$self"
   rewrite_self_refs "$self" "$sha"
-  # Scoped run: after a stamped sha, only the changed actions' test jobs run (the rest get `if: false`);
+  # Scoped run: after a stamped sha, only the changed actions' test jobs run (the rest get a never-true `if`, since actionlint rejects a constant `false`);
   # an unresolvable change, or no stamped ancestor, runs them all.
   for d in "$tmp/tree"/*/; do
     [ -f "${d}action.yml" ] && all_actions+=("$(basename "$d")")
@@ -100,7 +100,7 @@ if [ -z "$only" ] && [ "$selftest" != 0 ]; then
         case "$j" in "test-$c" | "test-$c-"*) [ ${#c} -gt ${#a} ] && a=$c ;; esac
       done
       [ -n "$a" ] || continue
-      [[ $'\n'$tested$'\n' == *$'\n'$a$'\n'* ]] || yq -i ".jobs.\"$j\".if = \"false\"" "$ci"
+      [[ $'\n'$tested$'\n' == *$'\n'$a$'\n'* ]] || yq -i ".jobs.\"$j\".if = \"github.event_name == 'act-skip'\"" "$ci"
     done
     echo "act-callers: scoped to ${tested:-no actions} since ${base:0:12}"
   fi
