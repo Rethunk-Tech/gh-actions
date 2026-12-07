@@ -3,7 +3,7 @@
 # default or input contract fails here instead of across the fleet after a pin bump.
 # Usage: scripts/act-callers.sh [REF]   (default: the working tree's HEAD)
 # ACT_CALLERS_ONLY=substr limits the run to matching callers (and skips the self-tests); logs stay
-# in ~/.cache/act-callers. ACT_CALLERS_SELFTEST=only runs just the self-tests, =0 skips them.
+# in ~/.cache/act-callers. ACT_CALLERS_SELFTEST=only runs just the self-tests, =0 skips them; ACT_CALLERS_FULL=1 runs every self-test job, ignoring the stamped scope.
 # Callers: scripts/act-callers.txt, one "Org/repo workflow job [act args...]" per line. A caller
 # pinning a tag instead of a 40-hex sha is skipped, which blocks the stamp.
 # A ref whose sha is already stamped exits at once (the pre-push hook reruns this after the full pass).
@@ -80,7 +80,7 @@ if [ -z "$only" ] && [ "$selftest" != 0 ]; then
   done
   tested=$(printf '%s\n' "${all_actions[@]}")
   base=$(grep -m1 -E '^[0-9a-f]{40}$' "$stamp" 2>/dev/null || true)
-  if [ -n "$base" ] && scoped=$(act_scope "$here" "$tmp/tree" "$base" "$sha"); then
+  if [ -z "${ACT_CALLERS_FULL:-}" ] && [ -n "$base" ] && scoped=$(act_scope "$here" "$tmp/tree" "$base" "$sha"); then
     tested=$scoped scope_set=1
     # The pre-push hook reruns this after a pass: a scope already stamped at this sha has nothing left to run.
     if [ -z "$selftest" ] && [ -n "$tested" ]; then
