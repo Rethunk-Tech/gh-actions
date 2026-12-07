@@ -59,6 +59,11 @@ class SupersedeCaches(unittest.TestCase):
         self.assertEqual(run(f"1\\t{PREFIX}old\\n", hit="true")[0], "")
         self.assertEqual(run(f"1\\t{PREFIX}old\\n")[0], "")
 
+    def test_every_early_exit_says_why(self) -> None:
+        self.assertIn("no cache key", run("", key="")[1])
+        self.assertIn("exact cache hit", run("", hit="true")[1])
+        self.assertIn("not listed", run(f"1\\t{PREFIX}old\\n")[1])
+
     def test_list_failure_is_a_notice_not_a_failure(self) -> None:
         deleted, out = run("", fail=True)
         self.assertEqual(deleted, "")
@@ -68,6 +73,7 @@ class SupersedeCaches(unittest.TestCase):
         action = Path("setup-go/action.yml").read_text()
         post = action.index("- name: Delete superseded Go caches after save")
         self.assertLess(post, action.index("- name: Cache Go modules and build cache"))
+        self.assertNotIn("steps.go-cache.outputs.cache-primary-key", action)  # actions/cache has no such output
         self.assertGreater(
             action.index("- name: Delete superseded golangci-lint caches"),
             action.index("- name: Save golangci-lint cache"),

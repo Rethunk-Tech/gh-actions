@@ -325,7 +325,8 @@ runs:
       if: (inputs.cache == 'true' || (inputs.cache == '' && github.ref_type != 'tag' && github.event_name != 'release')) && github.event_name != 'pull_request_target' && github.event_name != 'workflow_run'
       shell: bash
       env:
-        KEY: ${{ steps.go-cache.outputs.cache-primary-key || steps.go-mod-cache.outputs.cache-primary-key }}
+        # actions/cache outputs only cache-hit, so the key is rebuilt from the cache steps' own inputs.
+        KEY: ${{ inputs.cache-build != 'false' && 'setup-go-' || 'setup-go-mod-' }}${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ github.job }}.${{ env.SETUP_GO_DEPS_HASH }}${{ inputs.cache-build != 'false' && inputs.cache-key-suffix && format('-{0}', inputs.cache-key-suffix) || '' }}
         HIT: ${{ steps.go-cache.outputs.cache-hit || steps.go-mod-cache.outputs.cache-hit }}
         PREFIX: ${{ inputs.cache-build != 'false' && 'setup-go-' || 'setup-go-mod-' }}${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ github.job }}.
       run: |

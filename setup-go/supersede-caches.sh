@@ -5,8 +5,9 @@
 # `actions: write`, or any API error, logs a notice and exits 0.
 set -u
 key="${1:-}" prefix="${2:-}" hit="${3:-}"
-[ -n "$key" ] && [ -n "$prefix" ] || exit 0
-[ "$hit" = "true" ] && exit 0
+note() { echo "::notice::superseded-cache cleanup: $1"; }
+if [ -z "$key" ] || [ -z "$prefix" ]; then note "skipped, no cache key recorded (key='$key' prefix='$prefix')"; exit 0; fi
+if [ "$hit" = "true" ]; then note "skipped, exact cache hit so nothing was saved"; exit 0; fi
 if [ -z "${GH_TOKEN:-}" ] || [ -z "${GITHUB_REPOSITORY:-}" ] || [ -z "${GITHUB_REF:-}" ]; then
   echo "::notice::superseded-cache cleanup skipped: no token, repository or ref"
   exit 0
@@ -18,7 +19,9 @@ listing=$(gh api --paginate -X GET "repos/$GITHUB_REPOSITORY/actions/caches" \
   exit 0
 }
 # Absent means the save did not happen (failed, or another job won the race): delete nothing.
-printf '%s\n' "$listing" | cut -f2 | grep -Fxq -- "$key" || exit 0
+if ! printf '%s\n' "$listing" | cut -f2 | grep -Fxq -- "$key"; then
+  note "skipped, $key is not listed (save failed or lost a race)"; exit 0
+fi
 # The deps hash is hex, so what follows the first '-' after PREFIX is the caller's cache-key-suffix;
 # entries with another suffix belong to another caller and stay.
 tail_suffix() { local t="${1#"$prefix"}"; case "$t" in *-*) printf '%s' "${t#*-}" ;; esac; }
