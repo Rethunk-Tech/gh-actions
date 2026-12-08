@@ -39,8 +39,32 @@ if [ -z "$only" ] && [ -z "$selftest" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$(
   exit 0
 fi
 
+# One run at a time: act's container and volume names and self-tests.log are shared across runs.
+lock=${XDG_RUNTIME_DIR:-$logs}/act-callers.lock
+exec 8>"$lock"
+flock -n 8 || {
+  echo "act-callers: another run holds $lock; waiting up to ${ACT_CALLERS_LOCK_WAIT:-1800}s" >&2
+  flock -w "${ACT_CALLERS_LOCK_WAIT:-1800}" 8 || {
+    echo "act-callers: gave up waiting for $lock" >&2
+    exit 1
+  }
+}
+
 tmp=$(mktemp -d "${TMPDIR:-/var/tmp}/act-callers.XXXXXX")
-trap 'rm -rf --one-file-system -- "$tmp"' EXIT
+# Under the lock, any act-CI-self-tests-* container or volume is this run's or a killed run's leftover.
+# shellcheck disable=SC2329 # invoked by the EXIT trap
+cleanup() {
+  local ids
+  ids=$(docker ps -aq --filter name=act-CI-self-tests- 2>/dev/null || true)
+  # shellcheck disable=SC2086 # ids is a word list of container ids
+  [ -z "$ids" ] || docker rm -f -v $ids >/dev/null 2>&1 || true
+  ids=$(docker volume ls -q --filter name=act-CI-self-tests- 2>/dev/null || true)
+  # shellcheck disable=SC2086
+  [ -z "$ids" ] || docker volume rm -f $ids >/dev/null 2>&1 || true
+  rm -rf --one-file-system -- "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 143' TERM INT HUP
 mkdir "$tmp/tree"
 git -C "$here" archive "$ref" | tar -x -C "$tmp/tree"
 sha=$(git -C "$here" rev-parse "$ref")
