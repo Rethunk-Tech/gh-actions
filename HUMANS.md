@@ -241,7 +241,7 @@ a final gate step, so enabling more than one still surfaces every finding even i
   with:
     run-lint: "true"                 # Linux and macOS runners; binary checksum-verified per run
     # run-test-race: "false"         # default; keep this a lint/vuln-only job
-    # lint-version: v2.15.0          # escape hatch, no fleet caller sets it: pin another golangci-lint when a module's go directive outruns the default (go1.27 build)
+    # lint-version: v2.16.0          # escape hatch, no fleet caller sets it: pin another golangci-lint when a module's go directive outruns the default (go1.27 build)
     # lint-args: --timeout 5m        # escape hatch, no fleet caller sets it: extra flags for `golangci-lint run` only
     run-fmt: "true"                  # separate input: `golangci-lint run` does not run formatters,
                                      # and one input for both would fail every repo that has only
