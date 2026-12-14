@@ -48,8 +48,8 @@ Conventional commits: `type(scope): subject`, e.g. `feat(setup-go): add Go toolc
   the cache keys do not collide across self-test jobs.
 - Add a usage section to [HUMANS.md](HUMANS.md) — inputs worth knowing, an example snippet,
   outputs.
-- Tag a new version once it ships. This repo has no long-lived release branches — a fix or
-  addition ships in the next tag.
+- Cut a new version once it ships with `rgit release vN.M`. This repo has no long-lived release
+  branches — a fix or addition ships in the next tag.
 
 ## Reporting a bug
 
