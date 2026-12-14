@@ -1,0 +1,6 @@
+name: Sweep Rust build cache
+description: Remove unused Cargo units after the caller builds and before the cache saves.
+runs:
+  using: node24
+  main: main.js
+  post: post.js

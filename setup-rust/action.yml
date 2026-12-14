@@ -176,9 +176,9 @@ runs:
     # Saved in the post step, after the caller's cargo commands. The job id sits last in the key
     # so each job keeps its own profile (clippy, test and release builds do not share
     # artifacts). A lockfile change, or a job's first run, falls back to the newest cache of any
-    # job for the same compiler and targets; a new rustc resets the prefix, which bounds how
-    # much stale dependency output target/ can accumulate. registry/src is left out because
-    # cargo re-extracts it from registry/cache. git/db is left out too: cargo keeps a git
+    # job for the same compiler and targets; the post sweep bounds stale dependency output
+    # carried forward across lockfile changes. A new rustc also resets the prefix. registry/src
+    # is left out because cargo re-extracts it from registry/cache. git/db is left out too: cargo keeps a git
     # dependency's remote URL there, and a URL with an embedded token would be uploaded.
     - name: Cache cargo registry and target
       id: cargo-cache
@@ -193,6 +193,14 @@ runs:
         restore-keys: |
           setup-rust-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles(format('{0}/Cargo.lock', inputs.working-directory)) }}-
           setup-rust-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}-
+
+    # Post steps run in reverse: this stamps after restore, then sweeps after the caller's
+    # Cargo commands and before actions/cache saves. No refreshed units means no deletion.
+    - name: Sweep unused Rust build artifacts before cache save
+      if: (inputs.cache == 'true' || (inputs.cache == '' && github.ref_type != 'tag' && github.event_name != 'release')) && github.event_name != 'pull_request_target' && github.event_name != 'workflow_run'
+      uses: $/setup-rust/sweep-post
+      env:
+        SETUP_RUST_TARGET_DIR: ${{ env.SETUP_RUST_TARGET_DIR }}
 
     # continue-on-error so each gate step keeps its own warning icon and the gate
     # below is what fails the job, matching setup-go. The summary is a pass/fail

@@ -10,6 +10,7 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 
 ### Fixed
 
+- setup-rust: prune unused Cargo build units before saving a fallback-restored cache, preventing stale artifacts from accumulating across lockfile changes.
 - act-callers: runs are serialized with a lock, and leftover self-test containers and volumes are removed on exit.
 
 ## [1.37] - 2026-12-07
