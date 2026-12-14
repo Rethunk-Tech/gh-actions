@@ -1,5 +1,5 @@
 # The fixtures' own CHANGELOG.md files are inputs to the gorelease fixture gates, so only the root docs are listed.
-inert = ["AGENTS.md", "CLAUDE.md", "CHANGELOG.md", "CONTRIBUTING.md", "HUMANS.md", "README.md", "SECURITY.md", "TODO.md", "LICENSE", ".github/pull_request_template.md"]
+inert = ["*.md", "LICENSE", ".github/pull_request_template.md"]
 
 # CI's audit-bun job runs this unit test from the repo root; detection finds no package.json there to read it from.
 [gates.audit-bun]
