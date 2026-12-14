@@ -12,9 +12,8 @@ here, read [HUMANS.md](HUMANS.md).
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Process — commit style, testing, how to add a new action |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting and trust boundary |
 
-Git tags carry the version history; there is no `CHANGELOG.md`. Pushing a `v*` tag is the whole release process: `.github/workflows/release.yml`
-turns that tag's own annotation into the GitHub Release, so write the annotation as the release
-notes, and moves the floating `vN` tag to it when it is the newest `vN.M` release. HUMANS.md sends consumers to the releases page to find the current version, so a tag
+`CHANGELOG.md` carries the version history: changes go under `## [Unreleased]`, and `rgit release vN.M` dates that section, tags with it as the annotation and pushes the tag. `.github/workflows/release.yml`
+turns that tag's own annotation into the GitHub Release, and moves the floating `vN` tag to it when it is the newest `vN.M` release. HUMANS.md sends consumers to the releases page to find the current version, so a tag
 without a Release silently makes that instruction wrong.
 
 ## What this repo is
