@@ -84,7 +84,7 @@ class RustSweepTest(unittest.TestCase):
 
     def test_sweep_is_registered_after_cache(self):
         action = (ROOT / "setup-rust/action.yml").read_text()
-        self.assertLess(action.index("id: cargo-cache"), action.index("uses: $/setup-rust/sweep-post"))
+        self.assertLess(action.index("id: cargo-cache"), action.index("/setup-rust/sweep-post"))
 
 
 if __name__ == "__main__":
