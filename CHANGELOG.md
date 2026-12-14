@@ -4,6 +4,8 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 
 ## [Unreleased]
 
+## [1.38] - 2026-12-14
+
 ### Changed
 
 - setup-go: golangci-lint defaults to v2.16.0.
