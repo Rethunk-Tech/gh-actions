@@ -1442,6 +1442,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # gorelease needs the fixture's go line >= the base module's newest release; follow it.
+      - name: match the fixture's go line to go-semverish's newest release
+        run: |
+          mod=github.com/!rethunk-!tech/go-semverish
+          v=$(curl -fsS "https://proxy.golang.org/$mod/@latest" | jq -r .Version)
+          g=$(curl -fsS "https://proxy.golang.org/$mod/@v/$v.mod" | awk '$1=="go"{print $2; exit}')
+          sed -i "s/^go .*/go $g/" .github/test-fixtures/go-api-break/go.mod
       - id: setup
         continue-on-error: true
         uses: ./setup-go
@@ -1471,6 +1478,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # gorelease needs the fixture's go line >= the base module's newest release; follow it.
+      - name: match the fixture's go line to go-semverish's newest release
+        run: |
+          mod=github.com/!rethunk-!tech/go-semverish
+          v=$(curl -fsS "https://proxy.golang.org/$mod/@latest" | jq -r .Version)
+          g=$(curl -fsS "https://proxy.golang.org/$mod/@v/$v.mod" | awk '$1=="go"{print $2; exit}')
+          sed -i "s/^go .*/go $g/" .github/test-fixtures/go-api-break-declared/go.mod
       - uses: ./setup-go
         with:
           go-version-file: .github/test-fixtures/go-api-break-declared/go.mod
