@@ -4,6 +4,14 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 
 ## [Unreleased]
 
+### Changed
+
+- Pinned GitHub Actions updated: codeql-action, scorecard-action, setup-node and setup-uv.
+
+### Fixed
+
+- The gorelease self-test fixtures declare Go 1.27.5, which go-semverish v0.3.2 (their base module) requires.
+
 ## [1.38] - 2026-12-14
 
 ### Changed
