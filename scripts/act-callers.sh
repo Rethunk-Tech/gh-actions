@@ -134,6 +134,8 @@ if [ -z "$only" ] && [ "$selftest" != 0 ]; then
     done
     echo "act-callers: scoped to ${tested:-no actions} since ${base:0:12}"
   fi
+  # The image has no `gh`, so the reset step could only report every cache as surviving; each act run starts on a fresh cache dir, which is already cold. The step stays, because the lint job reads it.
+  yq -i '.jobs."reset-self-test-caches".steps[0]."continue-on-error" = true' "$self/.github/workflows/ci.yml"
   # act names a job's container from workflow name + job name alone, so the copy's name must not
   # equal any caller's ("CI"), or its lint job collides with theirs.
   yq -i '.name = "CI self-tests"' "$self/.github/workflows/ci.yml"
