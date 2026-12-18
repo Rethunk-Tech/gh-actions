@@ -232,7 +232,7 @@ runs:
     # Not continue-on-error: a failed download or checksum mismatch is an infrastructure
     # failure, and must not be reported by the gate below as an advisory. rustsec publishes no
     # checksums file, so the digests are pinned here, taken from the release asset digests;
-    # bumping CARGO_AUDIT_VERSION means replacing all four.
+    # bumping `version=` below means replacing all four digests.
     - name: Install cargo-audit
       id: audit-install
       if: inputs.run-audit == 'true'
