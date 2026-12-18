@@ -151,8 +151,8 @@ runs:
           exit 1
         fi
         # Resolved here (not inlined as inputs.*/env.* expressions in the cache steps below)
-        # so a consumer that nests this action inside their own local composite doesn't hit
-        # the actions/cache post-step context bug for local composite nesting
+        # to keep this action safe at nesting depth 1; wrapping it in another local composite
+        # reintroduces the actions/cache post-step context bug at depth 2
         # (actions/runner#2009, #2030) — see AGENTS.md. Falls back to working-directory
         # when next-app-directory is unset (the single-app case, e.g. no Bun workspace).
         NEXT_APP_DIR="${NEXT_APP_DIRECTORY_INPUT:-$WORKING_DIRECTORY}"
@@ -240,9 +240,9 @@ runs:
             exit 1
             ;;
         esac
-        # Only an exact version names one browser build. skip-install has no node_modules, so a
-        # range reads bun.lock's pin, then the range's base version — never "unpinned", which
-        # would restore a stale browser cache after a Playwright bump.
+        # Only an exact version names one browser build. With no installed node_modules at this
+        # point, a package.json range reads bun.lock's pin, then its base version — never
+        # "unpinned", which would restore a stale browser cache after a Playwright bump.
         exact='^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$'
         if ! printf '%s' "$version" | grep -Eq "$exact"; then
           installed=$(bun --no-install --print "try{require('@playwright/test/package.json').version}catch{try{require('playwright/package.json').version}catch{''}}" 2>/dev/null || true)
@@ -305,9 +305,9 @@ runs:
             exit 0
           fi
         fi
-        # Pin the CLI to the same version the cache key used. skip-install (no node_modules)
-        # would otherwise let bunx fetch whatever "playwright" resolves to today, then save
-        # those browsers under the package.json pin — a later job restores a mismatched build.
+        # Pin the CLI to the same version the cache key used. With no installed node_modules at
+        # this point, bunx would otherwise fetch whatever "playwright" resolves to today, then
+        # save those browsers under the package.json pin — a later job restores a mismatched build.
         if [ -n "$PLAYWRIGHT_VERSION" ] && [ "$PLAYWRIGHT_VERSION" != "unpinned" ]; then
           bunx "playwright@$PLAYWRIGHT_VERSION" install "$@"
         else

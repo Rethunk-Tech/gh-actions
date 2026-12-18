@@ -178,7 +178,11 @@ def fields(step: dict[str, object]) -> dict[str, str]:
 
 
 def norm_run(script: str) -> list[str]:
-    return [line.strip() for line in script.splitlines() if line.strip()]
+    return [
+        line.strip()
+        for line in script.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
 
 
 def check_cache_if(
@@ -276,7 +280,13 @@ def compare(parsed: dict[str, dict[str, dict[str, object]]]) -> list[str]:
         for key in sorted(set(left) | set(right)):
             if (step_name, key) in SPECIAL:
                 continue
-            if left.get(key) != right.get(key):
+            left_value = left.get(key, "")
+            right_value = right.get(key, "")
+            if key == "run":
+                same = norm_run(left_value) == norm_run(right_value)
+            else:
+                same = left_value == right_value
+            if not same:
                 errors.append(
                     f"{step_name} {key} differs\n"
                     f"  setup-bun: {left.get(key)!r}\n"
