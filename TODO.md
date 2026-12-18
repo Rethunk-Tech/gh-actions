@@ -7,8 +7,8 @@ Sections are unordered.
 
 ## upload-pages is designed and still has one caller
 
-`AGENTS.md` Status (`Designed, not yet built`) already names this. The
-action would be a near-pure passthrough around `actions/upload-pages-artifact`,
+Upload-pages is not listed in `AGENTS.md` § Status. The action would be a
+near-pure passthrough around `actions/upload-pages-artifact`,
 saving a couple of lines at each call site. It currently has exactly one
 caller (`Rethunk-AI/bakeoff-results`), which otherwise depends on nothing in
 this repo.
@@ -27,10 +27,10 @@ Rejected: wrapping it because a second caller "might" appear.
 
 ### Read
 
-1. `AGENTS.md:48` — status, the one-caller count, and the instruction to
+1. `AGENTS.md` § Status — the one-caller count, and the instruction to
    re-verify against the fleet before building.
 2. `HUMANS.md` — consumers see shipped actions only; do not re-add a "coming later" section.
-3. `AGENTS.md:62` — conventions every action here follows. A new directory
+3. `AGENTS.md` § Conventions every action here follows. A new directory
    copies those, it does not invent a Pages-specific exception.
 4. The caller's workflow in `Rethunk-AI/bakeoff-results` — confirm it still
    uses `actions/upload-pages-artifact` the same way, and whether a second
