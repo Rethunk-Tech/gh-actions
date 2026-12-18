@@ -20,8 +20,38 @@ class CacheTrust(unittest.TestCase):
             self.assertTrue(cache, action)
             for s in cache:
                 with self.subTest(action=action, step=s.splitlines()[0]):
-                    self.assertIn(GUARD, s)
+                    self.assertIn(
+                        "steps.cache-on.outputs.on == 'true'"
+                        if action == "setup-go"
+                        else GUARD,
+                        s,
+                    )
                     self.assertIn("runner.arch", s)
+
+    def test_setup_go_cache_decision_covers_all_cache_steps_and_output(self) -> None:
+        text = (ROOT / "setup-go" / "action.yml").read_text()
+        decision = (
+            "(inputs.cache == 'true' || (inputs.cache == '' && "
+            "github.ref_type != 'tag' && github.event_name != 'release')) && " + GUARD
+        )
+        self.assertIn(f"ON: ${{{{ {decision} }}}}", text)
+        self.assertIn("steps.cache-on.outputs.on != 'true' && 'off'", text)
+        names = (
+            "Delete superseded Go caches after save",
+            "Cache Go modules and build cache",
+            "Cache Go modules",
+            "Record cache save for superseded-entry cleanup",
+            "Prune build cache to the saving job's working set",
+            "Restore golangci-lint cache",
+            "Save golangci-lint cache",
+            "Delete superseded golangci-lint caches",
+        )
+        steps = re.split(r"^    - name: ", text, flags=re.M)[1:]
+        for name in names:
+            with self.subTest(step=name):
+                step = next(s for s in steps if s.splitlines()[0] == name)
+                condition = next(line for line in step.splitlines() if line.strip().startswith("if:"))
+                self.assertIn("steps.cache-on.outputs.on == 'true'", condition)
 
 
 if __name__ == "__main__":

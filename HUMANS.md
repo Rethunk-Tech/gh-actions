@@ -12,7 +12,7 @@ No install step, no setup on the consuming repo beyond a normal `actions/checkou
 
 ## Available actions
 
-`setup-bun`, `setup-nextjs-bun`, `setup-go`, `setup-python` and `setup-rust` share a `cache` input. Left empty it is on, except on a tag push (`github.ref_type == 'tag'`) or a `release` event, where it is off so a poisoned cache entry cannot reach a published artifact. `cache: "true"` or `cache: "false"` overrides that either way.
+`setup-bun`, `setup-nextjs-bun`, `setup-go`, `setup-python` and `setup-rust` share a `cache` input. Left empty it is on, except on a tag push (`github.ref_type == 'tag'`) or a `release` event, where it is off so a poisoned cache entry cannot reach a published artifact. `cache: "true"` or `cache: "false"` overrides that either way. Caching is always off on `pull_request_target` and `workflow_run` events.
 
 ### `setup-bun`
 

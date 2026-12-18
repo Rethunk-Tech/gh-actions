@@ -35,7 +35,8 @@ inputs:
     description: >
       Whether to restore and save the Go caches. Empty (the default) means on, except on a tag push or
       a release event, where it is off so a poisoned cache entry cannot reach a published
-      artifact. "true" or "false" overrides that either way.
+      artifact. "true" or "false" overrides that either way. Always off on
+      pull_request_target and workflow_run events.
     required: false
     default: ""
   cache-build:
@@ -141,8 +142,8 @@ outputs:
   cache-mode:
     description: >
       `build` when the module and build caches are stored (the default), `modules` when
-      cache-build is false and only the module cache is stored, or `off` when cache is false.
-    value: ${{ !(inputs.cache == 'true' || (inputs.cache == '' && github.ref_type != 'tag' && github.event_name != 'release')) && 'off' || (inputs.cache-build == 'false' && 'modules' || 'build') }}
+      cache-build is false and only the module cache is stored, or `off` when caching is disabled.
+    value: ${{ steps.cache-on.outputs.on != 'true' && 'off' || (inputs.cache-build == 'false' && 'modules' || 'build') }}
   test-race-outcome:
     description: Outcome of the `go test -race` gate (success, failure or skipped when run-test-race is off).
     value: ${{ steps.test-race.outcome }}
@@ -168,6 +169,13 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Determine whether caching is enabled
+      id: cache-on
+      shell: bash
+      env:
+        ON: ${{ (inputs.cache == 'true' || (inputs.cache == '' && github.ref_type != 'tag' && github.event_name != 'release')) && github.event_name != 'pull_request_target' && github.event_name != 'workflow_run' }}
+      run: echo "on=$ON" >> "$GITHUB_OUTPUT"
+
     # actions/setup-go's own cache is off: its key is go.mod's hash with no job component and no
     # restore-keys, so every job of a run races for one entry (the first job to finish wins, and
     # a lint job's cache holds no -race or test builds), and any go.mod change is a total miss.
@@ -291,7 +299,7 @@ runs:
     # it then deletes this ref's older entries for the same OS, arch, Go version and job. Needs
     # `actions: write` on the job token; without it, it logs a notice and the job still passes.
     - name: Delete superseded Go caches after save
-      if: (inputs.cache == 'true' || (inputs.cache == '' && github.ref_type != 'tag' && github.event_name != 'release')) && github.event_name != 'pull_request_target' && github.event_name != 'workflow_run'
+      if: steps.cache-on.outputs.on == 'true'
       uses: $/setup-go/supersede-post
       env:
         GH_TOKEN: ${{ github.token }}
@@ -304,7 +312,7 @@ runs:
     # version, for its module cache, and the prune post step bounds what that carries forward.
     - name: Cache Go modules and build cache
       id: go-cache
-      if: (inputs.cache == 'true' || (inputs.cache == '' && github.ref_type != 'tag' && github.event_name != 'release')) && inputs.cache-build != 'false' && github.event_name != 'pull_request_target' && github.event_name != 'workflow_run'
+      if: steps.cache-on.outputs.on == 'true' && inputs.cache-build != 'false'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
@@ -318,7 +326,7 @@ runs:
 
     - name: Cache Go modules
       id: go-mod-cache
-      if: (inputs.cache == 'true' || (inputs.cache == '' && github.ref_type != 'tag' && github.event_name != 'release')) && inputs.cache-build == 'false' && github.event_name != 'pull_request_target' && github.event_name != 'workflow_run'
+      if: steps.cache-on.outputs.on == 'true' && inputs.cache-build == 'false'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ env.SETUP_GO_MOD_CACHE }}
@@ -329,7 +337,7 @@ runs:
           setup-go-mod-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-
 
     - name: Record cache save for superseded-entry cleanup
-      if: (inputs.cache == 'true' || (inputs.cache == '' && github.ref_type != 'tag' && github.event_name != 'release')) && github.event_name != 'pull_request_target' && github.event_name != 'workflow_run'
+      if: steps.cache-on.outputs.on == 'true'
       shell: bash
       env:
         # actions/cache outputs only cache-hit, so the key is rebuilt from the cache steps' own inputs.
@@ -350,7 +358,7 @@ runs:
     # so the old generation stays "recent" and is saved back. Listed after actions/cache so
     # post order is prune then save. $/ is this repo at the running commit (not the caller).
     - name: Prune build cache to the saving job's working set
-      if: (inputs.cache == 'true' || (inputs.cache == '' && github.ref_type != 'tag' && github.event_name != 'release')) && inputs.cache-build != 'false'
+      if: steps.cache-on.outputs.on == 'true' && inputs.cache-build != 'false'
       uses: $/setup-go/prune-post
       env:
         SETUP_GO_BUILD_CACHE: ${{ env.SETUP_GO_BUILD_CACHE }}
@@ -361,7 +369,7 @@ runs:
     # inside this action, so restore and save are split and an exact hit skips the save.
     - name: Restore golangci-lint cache
       id: lint-cache
-      if: (inputs.cache == 'true' || (inputs.cache == '' && github.ref_type != 'tag' && github.event_name != 'release')) && (inputs.run-lint == 'true' || inputs.run-fmt == 'true') && github.event_name != 'pull_request_target' && github.event_name != 'workflow_run'
+      if: steps.cache-on.outputs.on == 'true' && (inputs.run-lint == 'true' || inputs.run-fmt == 'true')
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/setup-go-golangci-lint
@@ -508,14 +516,14 @@ runs:
         "$GOLANGCI_LINT" fmt --diff
 
     - name: Save golangci-lint cache
-      if: (inputs.cache == 'true' || (inputs.cache == '' && github.ref_type != 'tag' && github.event_name != 'release')) && (inputs.run-lint == 'true' || inputs.run-fmt == 'true') && steps.lint-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request_target' && github.event_name != 'workflow_run'
+      if: steps.cache-on.outputs.on == 'true' && (inputs.run-lint == 'true' || inputs.run-fmt == 'true') && steps.lint-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/setup-go-golangci-lint
         key: ${{ steps.lint-cache.outputs.cache-primary-key }}
 
     - name: Delete superseded golangci-lint caches
-      if: (inputs.cache == 'true' || (inputs.cache == '' && github.ref_type != 'tag' && github.event_name != 'release')) && (inputs.run-lint == 'true' || inputs.run-fmt == 'true') && github.event_name != 'pull_request_target' && github.event_name != 'workflow_run'
+      if: steps.cache-on.outputs.on == 'true' && (inputs.run-lint == 'true' || inputs.run-fmt == 'true')
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}

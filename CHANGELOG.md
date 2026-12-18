@@ -10,6 +10,7 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 
 ### Fixed
 
+- setup-go: disable build-cache pruning and report cache mode off on untrusted events.
 - act-callers: require the all-checks failure before stamping self-tests as passed.
 - setup-go: a failed build-cache prune warns and saves the cache unpruned instead of failing the job.
 - ci: the self-test cache reset retries a failed cache listing and counts it as a surviving cache instead of as empty, and now resets `setup-go-mod-` caches.

@@ -15,7 +15,7 @@ class SetupGoLintGuards(unittest.TestCase):
         conds = re.findall(r"- name: (?:Restore|Save) golangci-lint cache\n\s+(?:id: .*\n\s+)?if: (.+)", ACTION)
         self.assertEqual(len(conds), 2)
         for cond in conds:
-            self.assertIn("inputs.cache == 'true'", cond)
+            self.assertIn("steps.cache-on.outputs.on == 'true'", cond)
 
     def test_download_verifies_attestation(self) -> None:
         self.assertIn("gh attestation verify", ACTION)
