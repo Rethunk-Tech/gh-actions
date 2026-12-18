@@ -23,6 +23,16 @@ github_require_single_line() {
   esac
 }
 
+# Reject values that cannot be a release tag or module version.
+github_require_token() {
+  case "$2" in
+    *[/@]* | *[[:space:]]* | *\'* | *\"*)
+      echo "::error::$(github_encode "$1 must not contain /, whitespace, @, or quotes (got '$2')")" >&2
+      exit 1
+      ;;
+  esac
+}
+
 # sha256sum (GNU coreutils: Linux and Git Bash on Windows) or shasum (macOS, which has no
 # sha256sum). Both print "<hex>  <file>" and accept -c, so callers pass the same arguments.
 github_sha256() {

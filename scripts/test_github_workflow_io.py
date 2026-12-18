@@ -169,6 +169,39 @@ class GithubWorkflowIo(unittest.TestCase):
                 proc = run_helper(*outcomes, extra='github_gate_fail "$@"')
                 self.assertEqual(proc.returncode, want, proc.stderr)
 
+    def test_require_token_accepts_versions(self) -> None:
+        for raw in ("v2.16.0", "latest"):
+            with self.subTest(raw=raw):
+                proc = run_helper(
+                    "lint-version",
+                    raw,
+                    extra='github_require_token "$1" "$2"',
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_require_token_rejects_invalid_values_with_encoded_errors(self) -> None:
+        cases = (
+            ("a/b", "a/b"),
+            ("v1 2", "v1 2"),
+            ("x@y", "x@y"),
+            ("a'b", "a'b"),
+            ('a"b', 'a"b'),
+            ("a\nb", "a%0Ab"),
+        )
+        for raw, encoded in cases:
+            with self.subTest(raw=raw):
+                proc = run_helper(
+                    "govulncheck-version",
+                    raw,
+                    extra='github_require_token "$1" "$2"',
+                )
+                self.assertEqual(proc.returncode, 1)
+                self.assertEqual(
+                    proc.stderr,
+                    "::error::govulncheck-version must not contain /, whitespace, @, "
+                    f"or quotes (got '{encoded}')\n",
+                )
+
     def test_interpolated_error_lines_run_through_github_encode(self) -> None:
         for path in INTERPOLATED_ERROR:
             text = path.read_text()

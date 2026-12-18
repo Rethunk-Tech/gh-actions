@@ -403,12 +403,7 @@ runs:
           *) echo "::error::$(github_encode "run-lint/run-fmt has no golangci-lint release for runner arch $ARCH_NAME")" >&2; exit 1 ;;
         esac
         version="${LINT_VERSION#v}"
-        case "$version" in
-          *[/[:space:]]*|*\'*|*\"*)
-            echo "::error::$(github_encode "lint-version must be a single release tag without slashes or whitespace (got '$LINT_VERSION')")" >&2
-            exit 1
-            ;;
-        esac
+        github_require_token lint-version "$LINT_VERSION"
         base="golangci-lint-$version-$os-$arch"
         url="https://github.com/golangci/golangci-lint/releases/download/v$version"
         dir="$RUNNER_TEMP/setup-go-golangci-lint"
@@ -550,12 +545,7 @@ runs:
         GOVULNCHECK_ARGS: ${{ inputs.govulncheck-args }}
       run: |
         . "${GITHUB_ACTION_PATH}/../scripts/github-workflow-io.sh"
-        case "$GOVULNCHECK_VERSION" in
-          *[/@[:space:]]*)
-            echo "::error::$(github_encode "govulncheck-version must be a single module version without slashes, extra @, or whitespace (got '$GOVULNCHECK_VERSION')")" >&2
-            exit 1
-            ;;
-        esac
+        github_require_token govulncheck-version "$GOVULNCHECK_VERSION"
         if [ -n "$GOVULNCHECK_ARGS" ]; then
           # GOVULNCHECK_ARGS may hold multiple space-separated flags; word-splitting is intentional.
           # shellcheck disable=SC2086
@@ -574,12 +564,7 @@ runs:
         GORELEASE_VERSION: ${{ inputs.gorelease-version }}
       run: |
         . "${GITHUB_ACTION_PATH}/../scripts/github-workflow-io.sh"
-        case "$GORELEASE_VERSION" in
-          *[/@[:space:]]*)
-            echo "::error::$(github_encode "gorelease-version must be a single module version without slashes, extra @, or whitespace (got '$GORELEASE_VERSION')")" >&2
-            exit 1
-            ;;
-        esac
+        github_require_token gorelease-version "$GORELEASE_VERSION"
         # gorelease exits 0 on incompatible changes, so the report is read rather than the status.
         status=0
         report=$(go run "golang.org/x/exp/cmd/gorelease@$GORELEASE_VERSION" 2>&1) || status=$?
