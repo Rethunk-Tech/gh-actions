@@ -1505,6 +1505,33 @@ jobs:
           run-gorelease: "true"
           run-govulncheck: "false"
 
+  # Proves gorelease treats an unpublished module as a successful skip.
+  test-setup-go-gorelease-unpublished-pass:
+    name: setup-go self-test (gorelease skips unpublished module)
+    needs: reset-self-test-caches
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: setup
+        continue-on-error: true
+        uses: ./setup-go
+        with:
+          go-version-file: .github/test-fixtures/go-unpublished/go.mod
+          run-gorelease: "true"
+          run-govulncheck: "false"
+      - name: assert gorelease skipped the unpublished module successfully
+        env:
+          OUTCOME: ${{ steps.setup.outcome }}
+          GORELEASE: ${{ steps.setup.outputs.gorelease-outcome }}
+        run: |
+          if [ "$OUTCOME" != "success" ] || [ "$GORELEASE" != "success" ]; then
+            echo "::error::expected the unpublished module gorelease step and composite to succeed, got composite '$OUTCOME', gorelease '$GORELEASE'" >&2
+            exit 1
+          fi
+
   # Proves two things: the lint gate actually fires rather than silently no-op'ing — a fixture
   # with a real errcheck violation (os.Open's error return discarded), confirmed locally to
   # compile clean but fail `golangci-lint run` before this job existed — and that govulncheck
@@ -2014,6 +2041,7 @@ jobs:
       - test-setup-go-govulncheck-fail
       - test-setup-go-gorelease-fail
       - test-setup-go-gorelease-declared-pass
+      - test-setup-go-gorelease-unpublished-pass
       - test-setup-go-lint-catches-real-issue
       - test-setup-go-race-catches-real-race
       - test-setup-go-test-pass

@@ -136,6 +136,7 @@ passes without its gate, so only the gate can catch it:
 | `go-app-vulnerable` | golang-jwt/jwt v4.5.0, advisories with shipped fixes |
 | `go-api-break` | `Parse` signature differs from the published go-semverish, undeclared in CHANGELOG |
 | `go-api-break-declared` | the same break, declared under CHANGELOG `[Unreleased]` `### Removed`, so it passes |
+| `go-unpublished` | module has no published base version, so gorelease skips successfully |
 | `bun-app-vulnerable` | lodash 4.17.20, an advisory with a shipped fix, shared with `audit-bun` |
 | `bun-app-failing` | one `bun test` assertion fails |
 
