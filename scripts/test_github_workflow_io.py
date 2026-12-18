@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import os
+import shutil
 import subprocess
 import unittest
 from pathlib import Path
@@ -76,6 +79,32 @@ class GithubWorkflowIo(unittest.TestCase):
                 proc = run_helper(raw, extra='github_encode "$1"; echo')
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 self.assertEqual(proc.stdout.rstrip("\n"), want)
+
+    def test_github_encode_matches_audit_bun_annotation(self) -> None:
+        if shutil.which("bun") is None:
+            self.skipTest("bun not on PATH")
+        audit = ROOT / "audit-bun" / "audit.ts"
+        specifier = json.dumps(str(audit))
+        for raw, _want in ENCODE_CASES:
+            with self.subTest(raw=raw):
+                bash = run_helper(raw, extra='github_encode "$1"; echo')
+                self.assertEqual(bash.returncode, 0, bash.stderr)
+                bun = subprocess.run(
+                    [
+                        "bun",
+                        "-e",
+                        f'import {{ annotation }} from {specifier}; process.stdout.write(annotation("error", process.env.MSG ?? ""));',
+                    ],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    env={**os.environ, "MSG": raw},
+                )
+                self.assertEqual(bun.returncode, 0, bun.stderr)
+                self.assertEqual(
+                    bun.stdout.removeprefix("::error::"),
+                    bash.stdout.rstrip("\n"),
+                )
 
     def test_require_single_line_rejects_cr_lf(self) -> None:
         for raw in ("a\nb", "a\rb"):
