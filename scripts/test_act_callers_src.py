@@ -19,13 +19,36 @@ def _stub(directory: Path, name: str, body: str) -> None:
 
 
 class ActCallersSrc(unittest.TestCase):
+    def test_selftests_passed_requires_all_checks_failure(self) -> None:
+        function = (
+            "selftests_passed() {"
+            + SCRIPT.read_text().split("selftests_passed() {", 1)[1].split("\n}", 1)[0]
+            + "\n}"
+        )
+        cases = (
+            ("Job succeeded\nError: context canceled\n", False),
+            ("Job succeeded\nError: Job 'all-checks' failed\n", True),
+            ("Job succeeded\nError: Job 'all-checks' failed\nError: Job 'lint' failed\n", False),
+            ("Job succeeded\nError: Job 'all-checks' failed extra\n", False),
+            ("Error: Job 'all-checks' failed\n", False),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "self-tests.log"
+            for content, expected in cases:
+                with self.subTest(content=content):
+                    log.write_text(content)
+                    result = subprocess.run(
+                        ["bash", "-c", function + '\nselftests_passed "$1"', "bash", str(log)]
+                    )
+                    self.assertEqual(result.returncode == 0, expected)
+
     def run_script(
         self, bosun: str, env_src: str | None = None, only: str = "dom-input-nav", home: Path | None = None
     ) -> str:
         with tempfile.TemporaryDirectory() as tmp:
             bin_dir = Path(tmp) / "bin"
             bin_dir.mkdir()
-            _stub(bin_dir, "act", "echo Job succeeded")
+            _stub(bin_dir, "act", "echo Job succeeded; echo \"Error: Job 'all-checks' failed\"")
             _stub(bin_dir, "docker", "exit 0")
             _stub(bin_dir, "bosun", bosun)
             env = {
@@ -33,6 +56,7 @@ class ActCallersSrc(unittest.TestCase):
                 "PATH": f"{bin_dir}:{os.environ['PATH']}",
                 "ACT_CALLERS_ONLY": only,
                 "XDG_CACHE_HOME": str(Path(tmp) / "cache"),
+                "XDG_RUNTIME_DIR": tmp,
                 "TMPDIR": tmp,
             }
             if home:
