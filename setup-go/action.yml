@@ -97,7 +97,8 @@ inputs:
       new as the module's own go directive — golangci-lint refuses to load a config otherwise
       ("the Go language version used to build golangci-lint is lower than the targeted Go
       version"), which fails the lint gate for a reason that has nothing to do with the code.
-      v2.16.0 is built with go1.27; the 30 Go modules in the fleet declare go 1.27.
+      v2.16.0 is built with go1.27, so it lints modules whose go directive is at most
+      1.27; bump the default when a fleet module's go directive exceeds that.
     required: false
     default: v2.16.0
   lint-args:
