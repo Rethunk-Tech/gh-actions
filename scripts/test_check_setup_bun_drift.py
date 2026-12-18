@@ -182,12 +182,16 @@ class Compare(unittest.TestCase):
         }
         field_drift = pair()
         field_drift["setup-nextjs-bun"]["Setup Bun"] = {"run": "other"}
+        comment_only = pair()
+        step = comment_only["setup-nextjs-bun"]["Setup Bun"]
+        step["run"] = "# a comment only this action carries\n" + str(step.get("run", ""))
 
         cases: list[tuple[str, dict[str, dict[str, dict[str, object]]], bool]] = [
             ("matching reviewed exceptions", pair(), True),
             ("missing shared step", missing, False),
             ("watched order differs", reordered, False),
             ("non-special field differs", field_drift, False),
+            ("run differs only in comment lines", comment_only, True),
         ]
         for label, parsed, ok in cases:
             with self.subTest(label):
