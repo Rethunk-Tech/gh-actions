@@ -117,12 +117,12 @@ if cargo test --locked --all-targets; then
 fi
 '''
 
-# Same expected-failure as test-setup-rust-fmt-catches-unformatted: cargo fmt --check must fail.
+# Same expected-failure as test-setup-rust-fmt-catches-unformatted: cargo fmt --all -- --check must fail.
 [gates.rust-app-unformatted]
 run = '''
 cd .github/test-fixtures/rust-app-unformatted
-if cargo fmt --check; then
-  echo "::error::expected cargo fmt --check to fail on rust-app-unformatted" >&2
+if cargo fmt --all -- --check; then
+  echo "::error::expected cargo fmt --all -- --check to fail on rust-app-unformatted" >&2
   exit 1
 fi
 '''
