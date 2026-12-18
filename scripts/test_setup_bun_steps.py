@@ -46,7 +46,11 @@ class PlaywrightVersionPin(unittest.TestCase):
             subprocess.run(
                 ["bash", "-e", "-c", script],
                 cwd=tmp_path,
-                env={**os.environ, "GITHUB_OUTPUT": str(output)},
+                env={
+                    **os.environ,
+                    "GITHUB_OUTPUT": str(output),
+                    "GITHUB_ACTION_PATH": str(ROOT / action),
+                },
                 check=True,
                 capture_output=True,
                 text=True,
@@ -77,7 +81,11 @@ class PlaywrightVersionPin(unittest.TestCase):
                     subprocess.run(
                         ["bash", "-e", "-c", script],
                         cwd=tmp_path,
-                        env={**os.environ, "GITHUB_OUTPUT": str(output)},
+                        env={
+                    **os.environ,
+                    "GITHUB_OUTPUT": str(output),
+                    "GITHUB_ACTION_PATH": str(ROOT / action),
+                },
                         check=True,
                         capture_output=True,
                         text=True,
@@ -106,7 +114,11 @@ class PlaywrightVersionPin(unittest.TestCase):
                     subprocess.run(
                         ["bash", "-e", "-c", script],
                         cwd=tmp_path,
-                        env={**os.environ, "GITHUB_OUTPUT": str(output)},
+                        env={
+                    **os.environ,
+                    "GITHUB_OUTPUT": str(output),
+                    "GITHUB_ACTION_PATH": str(ROOT / action),
+                },
                         check=True,
                         capture_output=True,
                         text=True,
@@ -144,6 +156,7 @@ class PlaywrightVersionPin(unittest.TestCase):
                             **os.environ,
                             "GITHUB_WORKSPACE": str(workspace),
                             "GITHUB_OUTPUT": str(output),
+                            "GITHUB_ACTION_PATH": str(ROOT / action),
                             "LOCK_DIR": "project",
                         },
                         check=True,
