@@ -581,6 +581,10 @@ runs:
           echo "::error::gorelease found incompatible exported-API changes that CHANGELOG.md [Unreleased] does not declare (add a '### Removed' heading or a 'Breaking:' line)" >&2
           exit 1
         fi
+        if [ "$status" -eq 0 ] && printf '%s\n' "$report" | grep -qx 'Inferred base version: none'; then
+          echo "::notice::gorelease skipped: the module has no published version to compare against"
+          exit 0
+        fi
         exit "$status"
 
     # Writes a plain pass/fail table to the job's step summary (the Actions UI "Summary" tab)

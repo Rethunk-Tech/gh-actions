@@ -10,6 +10,7 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 
 ### Fixed
 
+- setup-go: report successful gorelease checks with no inferred base as skips.
 - ci: bound the actionlint download curl retries with `--retry-max-time 120`.
 - setup-go: share token validation for lint, govulncheck, and gorelease versions.
 - setup-go: disable build-cache pruning and report cache mode off on untrusted events.
