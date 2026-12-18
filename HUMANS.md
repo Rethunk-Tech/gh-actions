@@ -325,8 +325,8 @@ and `uvx` on PATH for a standalone tool:
 ```yaml
 - uses: Rethunk-Tech/gh-actions/setup-python@v1.36
   with:
-    skip-install: "true"     # only installs uv and the interpreter; no uv sync. The cache is
-                             # still restored and saved.
+    skip-install: "true"     # installs uv only; no uv sync. uv resolves the interpreter on first use.
+                             # The cache is still restored and saved.
 ```
 
 ### `setup-rust`

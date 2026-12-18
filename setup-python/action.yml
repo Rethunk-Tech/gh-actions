@@ -43,10 +43,10 @@ inputs:
     default: "--locked"
   skip-install:
     description: >
-      When true, only installs uv and the interpreter onto PATH — skips `uv sync`. The cache is
-      still restored and saved. For callers with no project of their own (uv as a PATH tool for
-      `uvx <tool>`, which is what this repo's own lint job does) or that must sync themselves
-      later, after other setup steps.
+      When true, installs uv only and skips `uv sync`. uv resolves and downloads a managed
+      interpreter on first use. The cache is still restored and saved. For callers with no project
+      of their own (uv as a PATH tool for `uvx <tool>`, which is what this repo's own lint job does)
+      or that must sync themselves later, after other setup steps.
     required: false
     default: "false"
   run-ruff:
