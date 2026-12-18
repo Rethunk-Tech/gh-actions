@@ -120,11 +120,12 @@ class CheckCacheIf(unittest.TestCase):
                 ],
             ),
             (
-                "both unset",
+                "setup-bun if missing",
                 {},
                 {"if": drift.NO_UNTRUSTED_CACHE},
                 [
-                    "Cache Bun install store if matches (both unset); remove the lockfile exception"
+                    "Cache Bun install store if on setup-bun must stay "
+                    f"{drift.LOCKFILE_IF!r}, got None"
                 ],
             ),
             (

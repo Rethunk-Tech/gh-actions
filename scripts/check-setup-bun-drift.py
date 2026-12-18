@@ -193,14 +193,9 @@ def check_cache_if(
         return
     if bun == LOCKFILE_IF:
         return
-    if bun is None:
-        errors.append(
-            "Cache Bun install store if matches (both unset); remove the lockfile exception"
-        )
-    else:
-        errors.append(
-            f"Cache Bun install store if on setup-bun must stay {LOCKFILE_IF!r}, got {bun!r}"
-        )
+    errors.append(
+        f"Cache Bun install store if on setup-bun must stay {LOCKFILE_IF!r}, got {bun!r}"
+    )
 
 
 def check_playwright_run(

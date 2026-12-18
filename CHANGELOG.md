@@ -10,6 +10,7 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 
 ### Fixed
 
+- check-setup-bun-drift: report setup-bun's missing cache `if` accurately.
 - The gorelease self-test jobs set their fixtures' go line from go-semverish's newest published release, so a go-semverish bump no longer turns the self-test red.
 
 ## [1.38] - 2026-12-14
