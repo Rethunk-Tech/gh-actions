@@ -242,8 +242,8 @@ from a live URL has no equivalent pin.
 Judge on CPU, since load from other work skews wall time. `gate` runs actionlint over the
 workflows and, for each fixture `gate --list` detects under `.github/test-fixtures/`
 (`rust-app-broken` included), the
-fixture's own checks (biome for the JS ones; build, golangci-lint, test and govulncheck chained in
-one command for `go-app`, so the Go steps share one compile). The CI jobs that exercise the composite
+fixture's own checks (biome for the JS ones; `go build ./...`, `golangci-lint run --allow-parallel-runners ./...`,
+and `go test -race ./...` chained in `go-app`; govulncheck runs separately in `go-app-vuln`). The CI jobs that exercise the composite
 actions themselves need a GitHub runner and are not reproducible locally. The `go-app` chain is the
 slowest step cold. No oversubscription and no duplicated steps.
 
@@ -252,5 +252,5 @@ slowest step cold. No oversubscription and no duplicated steps.
 | Exception | Why |
 | --- | --- |
 | `go-app-failing` | excluded even though CI only passes it as `go-version-file` (detection would not pick it up as a working-directory the way it does the others) |
-| `go-app-vulnerable` | govulncheck is in the go-app chain |
+| `go-app-vulnerable` | govulncheck runs separately in `go-app-vuln`; excluded from success-path detection |
 | `bun-app-vulnerable` | not excluded: biome and `bun test` still pass; only the audit gate fails |

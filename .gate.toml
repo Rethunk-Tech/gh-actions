@@ -71,6 +71,9 @@ if go test ./...; then
 fi
 '''
 
+[gates.go-app]
+run = "cd .github/test-fixtures/go-app && go build ./... && golangci-lint run --allow-parallel-runners ./... && go test -race ./..."
+
 # Same expected-failure as test-setup-go-govulncheck-fail: govulncheck must report an advisory.
 [gates.go-app-vulnerable]
 run = '''
