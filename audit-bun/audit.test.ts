@@ -13,7 +13,6 @@ import {
 } from "./audit.ts";
 
 const advisory = (vulnerable_versions: string) => ({
-	id: 1,
 	url: "https://github.com/advisories/GHSA-x",
 	title: "t",
 	severity: "high",

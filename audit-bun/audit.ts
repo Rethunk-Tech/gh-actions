@@ -3,7 +3,6 @@ import { lstat } from "node:fs/promises";
 // Fails only on advisories whose fix has shipped and the repo has not ignored; the rest warn.
 
 interface Advisory {
-	id: number;
 	url: string;
 	title: string;
 	severity: string;
