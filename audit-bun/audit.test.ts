@@ -8,6 +8,7 @@ import {
 	classify,
 	ghsaOf,
 	latestVersion,
+	parseAuditOutput,
 	parseIgnores,
 	type Report,
 } from "./audit.ts";
@@ -17,6 +18,14 @@ const advisory = (vulnerable_versions: string) => ({
 	title: "t",
 	severity: "high",
 	vulnerable_versions,
+});
+
+test("audit output must be an object and a failed empty audit is rejected", () => {
+	expect(parseAuditOutput("[]", 0)).toBe("bun audit JSON was not an object");
+	expect(parseAuditOutput("{}", 1)).toContain("without reporting advisories");
+	expect(parseAuditOutput("{}", 0)).toEqual({});
+	const report: Report = { lodash: [advisory("<4.17.21")] };
+	expect(parseAuditOutput(JSON.stringify(report), 1)).toEqual(report);
 });
 
 test("an advisory whose range excludes the latest release is fixable", () => {

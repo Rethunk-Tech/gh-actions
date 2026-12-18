@@ -12,6 +12,27 @@ interface Advisory {
 /** `bun audit --json`: advisories by package name. */
 export type Report = Record<string, Advisory[]>;
 
+export function parseAuditOutput(raw: string, exitCode: number): Report | string {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(raw);
+	} catch {
+		return `bun audit did not print JSON: ${raw.slice(0, 500)}`;
+	}
+	if (
+		parsed === null ||
+		typeof parsed !== "object" ||
+		Array.isArray(parsed) ||
+		Object.getPrototypeOf(parsed) !== Object.prototype
+	) {
+		return "bun audit JSON was not an object";
+	}
+	if (Object.keys(parsed).length === 0 && exitCode !== 0) {
+		return `bun audit exited with code ${exitCode} without reporting advisories`;
+	}
+	return parsed as Report;
+}
+
 interface Finding {
 	pkg: string;
 	advisory: Advisory;
@@ -215,13 +236,9 @@ async function main(): Promise<number> {
 	});
 	const raw = await new Response(proc.stdout).text();
 	await proc.exited;
-	let report: Report;
-	try {
-		report = JSON.parse(raw) as Report;
-	} catch {
-		console.log(
-			annotation("error", `bun audit did not print JSON: ${raw.slice(0, 500)}`),
-		);
+	const report = parseAuditOutput(raw, proc.exitCode);
+	if (typeof report === "string") {
+		console.log(annotation("error", report));
 		return 1;
 	}
 	const names = Object.keys(report);
