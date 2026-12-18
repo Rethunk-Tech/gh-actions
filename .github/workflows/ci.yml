@@ -36,10 +36,14 @@ jobs:
         run: |
           # Glob, not a hardcoded list: a new action directory that never gets added here
           # would otherwise ship schema-invalid. The undeclared-input check below already globs.
-          shopt -s nullglob
-          files=(*/action.yml)
+          shopt -s nullglob globstar
+          all_files=(**/action.yml)
+          files=()
+          for file in "${all_files[@]}"; do
+            [[ "$file" == .github/* ]] || files+=("$file")
+          done
           if [ ${#files[@]} -eq 0 ]; then
-            echo "::error::no action.yml files found at */action.yml" >&2
+            echo "::error::no action.yml files found under **/ (excluding .github/)" >&2
             exit 1
           fi
           uvx check-jsonschema --builtin-schema vendor.github-actions "${files[@]}"
