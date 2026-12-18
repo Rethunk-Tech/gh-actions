@@ -1,3 +1,3 @@
-module github.com/Rethunk-Tech/gh-actions/test-fixtures/go-unpublished
+module example.com/unpublished
 
 go 1.27.3
