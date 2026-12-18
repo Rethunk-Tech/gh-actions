@@ -496,14 +496,15 @@ jobs:
         with:
           working-directory: .github/test-fixtures/bun-app-failing
           run-test: "true"
-      - name: assert the test gate failed
+          run-audit: "true"
+      - name: assert the test gate failed and audit passed
         env:
           OUTCOME: ${{ steps.setup.outcome }}
           TEST: ${{ steps.setup.outputs.test-outcome }}
           AUDIT: ${{ steps.setup.outputs.audit-outcome }}
         run: |
-          if [ "$OUTCOME" != "failure" ] || [ "$TEST" != "failure" ] || [ "$AUDIT" != "skipped" ]; then
-            echo "::error::expected the test gate to fail and audit to stay off, got composite '$OUTCOME', test '$TEST', audit '$AUDIT'" >&2
+          if [ "$OUTCOME" != "failure" ] || [ "$TEST" != "failure" ] || [ "$AUDIT" != "success" ]; then
+            echo "::error::expected test to fail and audit to pass, got composite '$OUTCOME', test '$TEST', audit '$AUDIT'" >&2
             exit 1
           fi
 
@@ -1125,13 +1126,15 @@ jobs:
           working-directory: .github/test-fixtures/rust-app-broken
           toolchain: stable
           run-clippy: "true"
-      - name: assert the clippy gate failed
+          run-test: "true"
+      - name: assert clippy failed and test passed
         env:
           OUTCOME: ${{ steps.setup.outcome }}
           CLIPPY: ${{ steps.setup.outputs.clippy-outcome }}
+          TEST: ${{ steps.setup.outputs.test-outcome }}
         run: |
-          if [ "$OUTCOME" != "failure" ] || [ "$CLIPPY" != "failure" ]; then
-            echo "::error::expected the clippy gate to fail on a known-bad fixture, got composite '$OUTCOME', clippy '$CLIPPY'" >&2
+          if [ "$OUTCOME" != "failure" ] || [ "$CLIPPY" != "failure" ] || [ "$TEST" != "success" ]; then
+            echo "::error::expected clippy to fail and test to pass, got composite '$OUTCOME', clippy '$CLIPPY', test '$TEST'" >&2
             exit 1
           fi
 
