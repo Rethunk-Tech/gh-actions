@@ -241,7 +241,7 @@ async function main(): Promise<number> {
 		timeout: 120_000,
 	});
 	const raw = await new Response(proc.stdout).text();
-	const report = parseAuditOutput(raw, proc.exitCode);
+	const report = parseAuditOutput(raw, await proc.exited);
 	if (typeof report === "string") {
 		console.log(annotation("error", report));
 		return 1;
