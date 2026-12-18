@@ -30,6 +30,9 @@ class TestSelfTestCacheReset(unittest.TestCase):
         self.assertEqual(body.count("|| {"), 2)
         self.assertIn("grep -c .", body)
         self.assertNotIn("| wc -l", body)
+        # A failed verify listing counts as a survivor, so the retry loop and final check see it.
+        self.assertIn("remaining=$((remaining + 1))", body)
+        self.assertNotIn("exit 1\n                }", body)
 
     def test_reset_includes_setup_go_module_cache_prefix(self) -> None:
         body = _reset_job(CI.read_text())

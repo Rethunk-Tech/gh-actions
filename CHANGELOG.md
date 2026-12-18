@@ -12,7 +12,7 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 
 - act-callers: require the all-checks failure before stamping self-tests as passed.
 - setup-go: a failed build-cache prune warns and saves the cache unpruned instead of failing the job.
-- ci: cache reset fails on a failed listing and covers setup-go-mod-.
+- ci: the self-test cache reset retries a failed cache listing and counts it as a surviving cache instead of as empty, and now resets `setup-go-mod-` caches.
 - setup-bun and setup-nextjs-bun: resolve Playwright ranges from the install root's lockfile in workspaces.
 - setup-go: literal cache-dependency-path entries containing spaces hash the file instead of resolving to `no-modules`.
 - CI schema validation now includes nested post-action manifests.

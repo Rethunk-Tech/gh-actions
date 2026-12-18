@@ -150,13 +150,14 @@ jobs:
             refs="$refs $extra"
           done
 
-          # Retry deletes, then verify emptiness. A failed listing must fail rather than look empty.
+          # A transient cache-API error must not abort the step, nor look like an empty prefix:
+          # a failed listing is retried, and in the verify pass counts as a surviving cache.
           for attempt in 1 2 3; do
             for prefix in $prefixes; do
               for ref in $refs; do
                 ids=$(gh cache list --repo "$GITHUB_REPOSITORY" --ref "$ref" --key "$prefix" --json id -q '.[].id') || {
-                  echo "::error::Failed to list self-test caches for $prefix on $ref" >&2
-                  exit 1
+                  echo "::warning::Failed to list self-test caches for $prefix on $ref" >&2
+                  continue
                 }
                 for id in $ids; do
                   gh cache delete "$id" --repo "$GITHUB_REPOSITORY" || true
@@ -167,8 +168,9 @@ jobs:
             for prefix in $prefixes; do
               for ref in $refs; do
                 ids=$(gh cache list --repo "$GITHUB_REPOSITORY" --ref "$ref" --key "$prefix" --json id -q '.[].id') || {
-                  echo "::error::Failed to verify self-test caches for $prefix on $ref" >&2
-                  exit 1
+                  echo "::warning::Failed to verify self-test caches for $prefix on $ref" >&2
+                  remaining=$((remaining + 1))
+                  continue
                 }
                 n=$(printf '%s\n' "$ids" | grep -c . || true)
                 remaining=$((remaining + n))
