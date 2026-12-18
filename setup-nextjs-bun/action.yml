@@ -230,6 +230,7 @@ runs:
       working-directory: ${{ inputs.playwright-directory != '' && inputs.playwright-directory || inputs.working-directory }}
       env:
         PLAYWRIGHT_BROWSERS: ${{ inputs.playwright-browsers }}
+        LOCK_DIR: ${{ inputs.working-directory }}
       run: |
         browsers=$(printf '%s' "$PLAYWRIGHT_BROWSERS" | tr -s ' ' '-')
         echo "browsers=${browsers:-default}" >> "$GITHUB_OUTPUT"
@@ -250,11 +251,15 @@ runs:
             version=$installed
           fi
         fi
-        if ! printf '%s' "$version" | grep -Eq "$exact" && [ -f bun.lock ]; then
-          locked=$(grep -oE '@playwright/test@[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?' bun.lock | head -n1 || true)
+        lockfile=bun.lock
+        if [ ! -f "$lockfile" ]; then
+          lockfile="${GITHUB_WORKSPACE:-.}/${LOCK_DIR:-.}/bun.lock"
+        fi
+        if ! printf '%s' "$version" | grep -Eq "$exact" && [ -f "$lockfile" ]; then
+          locked=$(grep -oE '@playwright/test@[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?' "$lockfile" | head -n1 || true)
           locked=${locked#@playwright/test@}
           if ! printf '%s' "$locked" | grep -Eq "$exact"; then
-            locked=$(grep -oE 'playwright@[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?' bun.lock | head -n1 || true)
+            locked=$(grep -oE 'playwright@[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?' "$lockfile" | head -n1 || true)
             locked=${locked#playwright@}
           fi
           if printf '%s' "$locked" | grep -Eq "$exact"; then

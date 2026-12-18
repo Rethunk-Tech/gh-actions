@@ -120,6 +120,38 @@ class PlaywrightVersionPin(unittest.TestCase):
                 self.assertIn("version=1.60.0", lines)
                 self.assertNotIn("version=unpinned", lines)
 
+    def test_range_uses_install_root_lockfile(self) -> None:
+        for action in drift.ACTIONS:
+            with self.subTest(action):
+                script = step(action, "Resolve Playwright version")["run"]
+                with tempfile.TemporaryDirectory() as tmp:
+                    workspace = Path(tmp)
+                    root = workspace / "project"
+                    app = root / "apps" / "web"
+                    app.mkdir(parents=True)
+                    (app / "package.json").write_text(
+                        json.dumps({"devDependencies": {"@playwright/test": "^1.60.0"}})
+                    )
+                    (root / "bun.lock").write_text(
+                        '{"packages":{"@playwright/test":["@playwright/test@1.64.1"]}}\n'
+                    )
+                    output = workspace / "output"
+                    output.write_text("")
+                    subprocess.run(
+                        ["bash", "-e", "-c", script],
+                        cwd=app,
+                        env={
+                            **os.environ,
+                            "GITHUB_WORKSPACE": str(workspace),
+                            "GITHUB_OUTPUT": str(output),
+                            "LOCK_DIR": "project",
+                        },
+                        check=True,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertIn("version=1.64.1", output.read_text().splitlines())
+
 
 class PlaywrightCacheHitEmptyDir(unittest.TestCase):
     def probe(self, action: str, browsers: str) -> str:
