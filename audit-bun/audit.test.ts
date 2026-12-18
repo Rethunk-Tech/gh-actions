@@ -9,6 +9,7 @@ import {
 	ghsaOf,
 	latestVersion,
 	parseAuditOutput,
+	newestStable,
 	parseIgnores,
 	type Report,
 } from "./audit.ts";
@@ -78,6 +79,13 @@ test("a malformed advisory is rejected", () => {
 			classify({ p: [advisory] } as unknown as Report, { p: "1.0.0" }),
 		).toThrow(/malformed advisory/);
 	}
+});
+
+test("newestStable skips non-semver keys and prereleases", () => {
+	expect(
+		newestStable(["garbage", "1.2.0", "1.10.0-rc.1", "1.1.0"]),
+	).toBe("1.2.0");
+	expect(newestStable(["garbage", "x.y"])).toBeUndefined();
 });
 
 test("latestVersion uses the highest published version when the latest dist-tag is behind", async () => {

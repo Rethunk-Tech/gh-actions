@@ -153,6 +153,25 @@ export function applyIgnores(
 	return { fixable, unfixable: classified.unfixable, warnings };
 }
 
+/** Highest non-prerelease semver among packument keys. Non-semver keys are ignored. */
+export function newestStable(keys: string[]): string | undefined {
+	let best: string | undefined;
+	for (const v of keys) {
+		if (v.includes("-")) {
+			continue;
+		}
+		try {
+			Bun.semver.order(v, "0.0.0");
+		} catch {
+			continue;
+		}
+		if (best === undefined || Bun.semver.order(v, best) > 0) {
+			best = v;
+		}
+	}
+	return best;
+}
+
 /** Highest non-prerelease version on the registry, not the `latest` dist-tag — that tag can be moved onto an older release. */
 export async function latestVersion(pkg: string): Promise<string | undefined> {
 	try {
@@ -173,20 +192,7 @@ export async function latestVersion(pkg: string): Promise<string | undefined> {
 		) {
 			return undefined;
 		}
-		let best: string | undefined;
-		for (const v of Object.keys(body.versions)) {
-			if (v.includes("-")) {
-				continue;
-			}
-			try {
-				if (best === undefined || Bun.semver.order(v, best) > 0) {
-					best = v;
-				}
-			} catch {
-				// Registry packuments sometimes list keys that are not semver.
-			}
-		}
-		return best;
+		return newestStable(Object.keys(body.versions));
 	} catch {
 		return undefined;
 	}
