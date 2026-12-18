@@ -1570,6 +1570,36 @@ jobs:
             exit 1
           fi
 
+  # Both lint gates must reject an invalid golangci-lint configuration.
+  test-setup-go-badconfig-catches-config-error:
+    name: setup-go self-test (lint and fmt reject bad config)
+    needs: reset-self-test-caches
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: setup
+        continue-on-error: true
+        uses: ./setup-go
+        with:
+          go-version-file: .github/test-fixtures/go-app-badconfig/go.mod
+          run-lint: "true"
+          run-fmt: "true"
+          run-govulncheck: "false"
+          run-windows-compile: "false"
+      - name: assert both config checks failed
+        env:
+          OUTCOME: ${{ steps.setup.outcome }}
+          LINT: ${{ steps.setup.outputs.lint-outcome }}
+          FMT: ${{ steps.setup.outputs.fmt-outcome }}
+        run: |
+          if [ "$OUTCOME" != "failure" ] || [ "$LINT" != "failure" ] || [ "$FMT" != "failure" ]; then
+            echo "::error::expected invalid config to fail the composite, lint, and fmt gates; got '$OUTCOME', '$LINT', '$FMT'" >&2
+            exit 1
+          fi
+
   # Proves the run-test-race gate fires: a fixture whose only test races on one variable passes
   # without -race and fails under it.
   test-setup-go-race-catches-real-race:
@@ -2069,6 +2099,7 @@ jobs:
       - test-setup-go-gorelease-declared-pass
       - test-setup-go-gorelease-unpublished-pass
       - test-setup-go-lint-catches-real-issue
+      - test-setup-go-badconfig-catches-config-error
       - test-setup-go-race-catches-real-race
       - test-setup-go-test-pass
       - test-setup-go-test-fail

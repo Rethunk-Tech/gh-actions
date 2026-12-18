@@ -132,10 +132,13 @@ fi
 # rust-app-vulnerable stays CI-only: cargo audit is not in the local rust detect
 # chain (build/clippy/test) and is not installed here; CI asserts setup-rust
 # run-audit on a runner.
+# go-app-badconfig stays CI-only: its invalid golangci-lint config must fail both
+# action gates, while local detection would run the success-path checks.
 # The failing/vulnerable fixtures gated above stay excluded so detect does not
 # also run the success-path checks on trees that fail by design.
 [detect]
 exclude = [
+  "go-app-badconfig",
   "go-app-failing",
   "go-app-vulnerable",
   "python-app-broken",

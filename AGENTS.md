@@ -122,6 +122,7 @@ passes without its gate, so only the gate can catch it:
 | Fixture | What the gate must catch |
 | --- | --- |
 | `go-app-broken` | errcheck violation |
+| `go-app-badconfig` | invalid golangci-lint config fails lint and fmt |
 | `go-app-failing` | one test fails without `-race` |
 | `go-workspace-windows` | Windows-only compile error in a workspace module |
 | `python-app-broken` | unused import |
