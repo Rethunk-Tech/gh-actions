@@ -16,6 +16,7 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 - setup-bun and setup-nextjs-bun: resolve Playwright ranges from the install root's lockfile in workspaces.
 - setup-go: literal cache-dependency-path entries containing spaces hash the file instead of resolving to `no-modules`.
 - CI schema validation now includes nested post-action manifests.
+- audit-bun: inherit `bun why` stderr so its output cannot fill an unread pipe.
 - check-setup-bun-drift: report setup-bun's missing cache `if` accurately.
 - The gorelease self-test jobs set their fixtures' go line from go-semverish's newest published release, so a go-semverish bump no longer turns the self-test red.
 

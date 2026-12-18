@@ -199,7 +199,7 @@ async function ignoreFileText(): Promise<string> {
 async function why(pkg: string): Promise<string> {
 	const proc = Bun.spawn(["bun", "why", pkg], {
 		stdout: "pipe",
-		stderr: "pipe",
+		stderr: "inherit",
 		timeout: 30_000,
 	});
 	const out = await new Response(proc.stdout).text();
