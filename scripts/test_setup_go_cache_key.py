@@ -97,6 +97,17 @@ class SetupGoCacheKey(unittest.TestCase):
                 _run_hash_listed(tree, "backend/go.sum"), r"^[0-9a-f]{64}$"
             )
 
+    def test_literal_path_with_space_is_hashed(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            tree = Path(raw)
+            app = tree / "my app"
+            app.mkdir()
+            (app / "go.sum").write_text("my app 1\n")
+
+            digest = _run_hash_listed(tree, "my app/go.sum")
+            self.assertNotEqual(digest, "no-modules")
+            self.assertRegex(digest, r"^[0-9a-f]{64}$")
+
 
 class SetupGoBuildCachePrune(unittest.TestCase):
     def test_prune_is_not_linux_only(self) -> None:

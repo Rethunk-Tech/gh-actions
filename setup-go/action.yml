@@ -206,12 +206,19 @@ runs:
           shopt -s nullglob
           while IFS= read -r p || [ -n "$p" ]; do
             [ -z "$p" ] && continue
-            # p may be a glob; pathname expansion is intentional.
-            # shellcheck disable=SC2086
-            for f in $p; do
-              [ -f "$f" ] || continue
-              files+=("$f")
-            done
+            case "$p" in
+              *[*?[]*)
+                # p contains glob metacharacters; pathname expansion is intentional.
+                # shellcheck disable=SC2086
+                for f in $p; do
+                  [ -f "$f" ] || continue
+                  files+=("$f")
+                done
+                ;;
+              *)
+                [ -f "$p" ] && files+=("$p")
+                ;;
+            esac
           done
           # A caller that only installs Go tools (go install x@v) has no module; key its cache
           # on the toolchain alone rather than failing the job.

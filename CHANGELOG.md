@@ -14,6 +14,7 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 - setup-go: a failed build-cache prune warns and saves the cache unpruned instead of failing the job.
 - ci: cache reset fails on a failed listing and covers setup-go-mod-.
 - setup-bun and setup-nextjs-bun: resolve Playwright ranges from the install root's lockfile in workspaces.
+- setup-go: literal cache-dependency-path entries containing spaces hash the file instead of resolving to `no-modules`.
 - check-setup-bun-drift: report setup-bun's missing cache `if` accurately.
 - The gorelease self-test jobs set their fixtures' go line from go-semverish's newest published release, so a go-semverish bump no longer turns the self-test red.
 
