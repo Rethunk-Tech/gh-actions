@@ -132,7 +132,7 @@ jobs:
         run: |
           # --ref cannot be combined with a numeric cache ID (only with a key string). IDs are
           # already unambiguous, so no --ref is needed on the delete call itself.
-          prefixes='Linux-X64-bun- Linux-X64-nextjs- setup-go-Linux- setup-go-Windows- setup-go-lint- setup-rust- playwright-Linux-X64- setup-uv-'
+          prefixes='Linux-X64-bun- Linux-X64-nextjs- setup-go-Linux- setup-go-Windows- setup-go-mod- setup-go-lint- setup-rust- playwright-Linux-X64- setup-uv-'
 
           # GITHUB_REF is this run; GITHUB_BASE_REF / DEFAULT_BRANCH are the branches a PR
           # restore still searches. refs/heads/$branch matches how gh cache list --ref stores them.
@@ -146,14 +146,15 @@ jobs:
             refs="$refs $extra"
           done
 
-          # A single transient 5xx from the cache API must not abort this step: warm caches would
-          # make every cold-cache assertion downstream fail for the wrong reason.
-          # Retry each delete, then verify emptiness: a cache that genuinely survives still
-          # fails the job, which is what keeps the cold assertions meaningful.
+          # Retry deletes, then verify emptiness. A failed listing must fail rather than look empty.
           for attempt in 1 2 3; do
             for prefix in $prefixes; do
               for ref in $refs; do
-                for id in $(gh cache list --repo "$GITHUB_REPOSITORY" --ref "$ref" --key "$prefix" --json id -q '.[].id'); do
+                ids=$(gh cache list --repo "$GITHUB_REPOSITORY" --ref "$ref" --key "$prefix" --json id -q '.[].id') || {
+                  echo "::error::Failed to list self-test caches for $prefix on $ref" >&2
+                  exit 1
+                }
+                for id in $ids; do
                   gh cache delete "$id" --repo "$GITHUB_REPOSITORY" || true
                 done
               done
@@ -161,7 +162,11 @@ jobs:
             remaining=0
             for prefix in $prefixes; do
               for ref in $refs; do
-                n=$(gh cache list --repo "$GITHUB_REPOSITORY" --ref "$ref" --key "$prefix" --json id -q '.[].id' | wc -l)
+                ids=$(gh cache list --repo "$GITHUB_REPOSITORY" --ref "$ref" --key "$prefix" --json id -q '.[].id') || {
+                  echo "::error::Failed to verify self-test caches for $prefix on $ref" >&2
+                  exit 1
+                }
+                n=$(printf '%s\n' "$ids" | grep -c . || true)
                 remaining=$((remaining + n))
               done
             done

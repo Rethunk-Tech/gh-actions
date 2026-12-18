@@ -24,6 +24,17 @@ class TestSelfTestCacheReset(unittest.TestCase):
         self.assertNotIn('--ref "$GITHUB_REF"', body)
         self.assertIn('--ref "$ref"', body)
 
+    def test_reset_checks_cache_listing_failures(self) -> None:
+        body = _reset_job(CI.read_text())
+        self.assertEqual(body.count("ids=$(gh cache list"), 2)
+        self.assertEqual(body.count("|| {"), 2)
+        self.assertIn("grep -c .", body)
+        self.assertNotIn("| wc -l", body)
+
+    def test_reset_includes_setup_go_module_cache_prefix(self) -> None:
+        body = _reset_job(CI.read_text())
+        self.assertIn("setup-go-mod-", body)
+
 
 if __name__ == "__main__":
     unittest.main()
