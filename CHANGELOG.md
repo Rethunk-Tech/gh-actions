@@ -10,6 +10,7 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 
 ### Fixed
 
+- ci: bound the actionlint download curl retries with `--retry-max-time 120`.
 - setup-go: disable build-cache pruning and report cache mode off on untrusted events.
 - audit-bun: skip non-semver packument keys when picking the newest stable version.
 - gate: rust-app-unformatted expected-failure runs `cargo fmt --all -- --check`, matching setup-rust.
