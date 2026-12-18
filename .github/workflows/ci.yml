@@ -1713,6 +1713,32 @@ jobs:
             exit 1
           fi
 
+  # Proves the Windows compile gate enumerates every module in a go.work without a root go.mod.
+  test-setup-go-workspace-windows-compile-fail:
+    name: setup-go self-test (Windows compile gate finds workspace modules)
+    needs: reset-self-test-caches
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: setup
+        continue-on-error: true
+        uses: ./setup-go
+        with:
+          go-version-file: .github/test-fixtures/go-workspace-windows/go.work
+          run-windows-compile: "true"
+      - name: assert the Windows compile gate failed
+        env:
+          OUTCOME: ${{ steps.setup.outcome }}
+          WINDOWS: ${{ steps.setup.outputs.windows-compile-outcome }}
+        run: |
+          if [ "$OUTCOME" != "failure" ] || [ "$WINDOWS" != "failure" ]; then
+            echo "::error::expected the Windows compile gate to fail on b's windows-only type error, got composite '$OUTCOME', windows-compile '$WINDOWS'" >&2
+            exit 1
+          fi
+
   # Proves the run-ruff-format gate fires: a fixture that is ruff-check clean but not formatted.
   test-setup-python-ruff-format-catches-unformatted:
     name: setup-python self-test (ruff format gate fires)
@@ -2048,6 +2074,7 @@ jobs:
       - test-setup-go-test-fail
       - test-setup-go-fmt-catches-unformatted
       - test-setup-go-windows-compile-fail
+      - test-setup-go-workspace-windows-compile-fail
       - test-setup-go-multiline-cache-path
       - test-setup-python-ruff-format-catches-unformatted
       - test-setup-python-cold

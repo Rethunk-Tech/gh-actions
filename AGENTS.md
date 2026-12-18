@@ -123,6 +123,7 @@ passes without its gate, so only the gate can catch it:
 | --- | --- |
 | `go-app-broken` | errcheck violation |
 | `go-app-failing` | one test fails without `-race` |
+| `go-workspace-windows` | Windows-only compile error in a workspace module |
 | `python-app-broken` | unused import |
 | `go-app-race` | a data race |
 | `go-app-unformatted` | lint-clean, not gofmt-formatted |
