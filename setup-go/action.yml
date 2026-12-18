@@ -623,58 +623,41 @@ runs:
         GORELEASE_OUTCOME: ${{ steps.gorelease.outcome }}
         WINDOWS_COMPILE_OUTCOME: ${{ steps.windows-compile.outcome }}
       run: |
-        row() {
-          local enabled="$1" outcome="$2" label="$3"
-          if [ "$enabled" != 'true' ]; then
-            echo "| $label | — not run |" >> "$GITHUB_STEP_SUMMARY"
-          elif [ "$outcome" = "skipped" ]; then
-            echo "| $label | — skipped |" >> "$GITHUB_STEP_SUMMARY"
-          elif [ "$outcome" = "failure" ]; then
-            echo "| $label | ❌ fail |" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "| $label | ✅ pass |" >> "$GITHUB_STEP_SUMMARY"
-          fi
-        }
+        . "${GITHUB_ACTION_PATH}/../scripts/github-workflow-io.sh"
         {
           echo "## setup-go test/lint/fmt/vuln gate"
           echo "| Check | Result |"
           echo "| --- | --- |"
         } >> "$GITHUB_STEP_SUMMARY"
-        row "$RUN_TEST" "$TEST_OUTCOME" "go test"
-        row "$RUN_TEST_RACE" "$TEST_RACE_OUTCOME" "go test -race"
-        row "$RUN_LINT" "$LINT_OUTCOME" "golangci-lint"
-        row "$RUN_FMT" "$FMT_OUTCOME" "golangci-lint fmt --diff"
-        row "$RUN_VULN" "$VULN_OUTCOME" "govulncheck"
-        row "$RUN_GORELEASE" "$GORELEASE_OUTCOME" "gorelease"
-        row "$RUN_WINDOWS_COMPILE" "$WINDOWS_COMPILE_OUTCOME" "Windows compile"
+        github_gate_row "$RUN_TEST" "$TEST_OUTCOME" "go test"
+        github_gate_row "$RUN_TEST_RACE" "$TEST_RACE_OUTCOME" "go test -race"
+        github_gate_row "$RUN_LINT" "$LINT_OUTCOME" "golangci-lint"
+        github_gate_row "$RUN_FMT" "$FMT_OUTCOME" "golangci-lint fmt --diff"
+        github_gate_row "$RUN_VULN" "$VULN_OUTCOME" "govulncheck"
+        github_gate_row "$RUN_GORELEASE" "$GORELEASE_OUTCOME" "gorelease"
+        github_gate_row "$RUN_WINDOWS_COMPILE" "$WINDOWS_COMPILE_OUTCOME" "Windows compile"
 
-        failed=0
         if [ "$TEST_OUTCOME" = "failure" ]; then
           echo "::error::go test failed — see the go test step above" >&2
-          failed=1
         fi
         if [ "$TEST_RACE_OUTCOME" = "failure" ]; then
           echo "::error::go test -race failed — see the go test -race step above" >&2
-          failed=1
         fi
         if [ "$LINT_OUTCOME" = "failure" ]; then
           echo "::error::golangci-lint found issues — see the golangci-lint step above" >&2
-          failed=1
         fi
         if [ "$FMT_OUTCOME" = "failure" ]; then
           echo "::error::golangci-lint fmt --diff found unformatted files — see the golangci-lint fmt step above" >&2
-          failed=1
         fi
         if [ "$VULN_OUTCOME" = "failure" ]; then
           echo "::error::govulncheck failed (exit 3 means vulnerabilities, anything else means the scan could not run); see the govulncheck step above" >&2
-          failed=1
         fi
         if [ "$GORELEASE_OUTCOME" = "failure" ]; then
           echo "::error::gorelease failed — see the gorelease step above" >&2
-          failed=1
         fi
         if [ "$WINDOWS_COMPILE_OUTCOME" = "failure" ]; then
           echo "::error::Windows compile failed — see the Windows compile step above" >&2
-          failed=1
         fi
-        exit "$failed"
+        if ! github_gate_fail "$TEST_OUTCOME" "$TEST_RACE_OUTCOME" "$LINT_OUTCOME" "$FMT_OUTCOME" "$VULN_OUTCOME" "$GORELEASE_OUTCOME" "$WINDOWS_COMPILE_OUTCOME"; then
+          exit 1
+        fi

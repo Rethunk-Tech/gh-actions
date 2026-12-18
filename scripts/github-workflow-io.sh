@@ -32,3 +32,24 @@ github_sha256() {
     shasum -a 256 "$@"
   fi
 }
+
+github_gate_row() {
+  local enabled="$1" outcome="$2" label="$3"
+  if [ "$enabled" != 'true' ]; then
+    echo "| $label | — not run |" >> "$GITHUB_STEP_SUMMARY"
+  elif [ "$outcome" = "skipped" ]; then
+    echo "| $label | — skipped |" >> "$GITHUB_STEP_SUMMARY"
+  elif [ "$outcome" = "failure" ]; then
+    echo "| $label | ❌ fail |" >> "$GITHUB_STEP_SUMMARY"
+  else
+    echo "| $label | ✅ pass |" >> "$GITHUB_STEP_SUMMARY"
+  fi
+}
+
+github_gate_fail() {
+  local outcome
+  for outcome in "$@"; do
+    [ "$outcome" = "failure" ] && return 1
+  done
+  return 0
+}

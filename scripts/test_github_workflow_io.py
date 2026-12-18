@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -57,7 +58,9 @@ PATH_WRITES = (
 )
 
 
-def run_helper(*args: str, extra: str = "") -> subprocess.CompletedProcess[str]:
+def run_helper(
+    *args: str, extra: str = "", env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [
             "bash",
@@ -69,6 +72,7 @@ def run_helper(*args: str, extra: str = "") -> subprocess.CompletedProcess[str]:
         check=False,
         capture_output=True,
         text=True,
+        env=env,
     )
 
 
@@ -129,6 +133,41 @@ class GithubWorkflowIo(unittest.TestCase):
             extra='github_require_single_line "$1" "$2"',
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_gate_row_writes_each_result(self) -> None:
+        cases = (
+            ("false", "success", "disabled", "— not run"),
+            ("true", "skipped", "skipped", "— skipped"),
+            ("true", "failure", "failed", "❌ fail"),
+            ("true", "success", "passed", "✅ pass"),
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            summary = Path(temp_dir) / "summary"
+            summary.touch()
+            env = {**os.environ, "GITHUB_STEP_SUMMARY": str(summary)}
+            for enabled, outcome, label, _ in cases:
+                with self.subTest(label=label):
+                    proc = run_helper(
+                        enabled,
+                        outcome,
+                        label,
+                        extra='github_gate_row "$1" "$2" "$3"',
+                        env=env,
+                    )
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(
+                summary.read_text(),
+                "".join(
+                    f"| {label} | {result} |\n"
+                    for _, _, label, result in cases
+                ),
+            )
+
+    def test_gate_fail_returns_nonzero_only_for_failure(self) -> None:
+        for outcomes, want in ((("success", "skipped"), 0), (("success", "failure"), 1)):
+            with self.subTest(outcomes=outcomes):
+                proc = run_helper(*outcomes, extra='github_gate_fail "$@"')
+                self.assertEqual(proc.returncode, want, proc.stderr)
 
     def test_interpolated_error_lines_run_through_github_encode(self) -> None:
         for path in INTERPOLATED_ERROR:

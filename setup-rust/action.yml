@@ -294,41 +294,29 @@ runs:
         TEST_OUTCOME: ${{ steps.test.outcome }}
         AUDIT_OUTCOME: ${{ steps.audit.outcome }}
       run: |
-        row() {
-          local enabled="$1" outcome="$2" label="$3"
-          if [ "$enabled" != 'true' ]; then
-            echo "| $label | — not run |" >> "$GITHUB_STEP_SUMMARY"
-          elif [ "$outcome" = "failure" ]; then
-            echo "| $label | ❌ fail |" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "| $label | ✅ pass |" >> "$GITHUB_STEP_SUMMARY"
-          fi
-        }
+        . "${GITHUB_ACTION_PATH}/../scripts/github-workflow-io.sh"
         {
           echo "## setup-rust clippy/fmt/test/audit gate"
           echo "| Check | Result |"
           echo "| --- | --- |"
         } >> "$GITHUB_STEP_SUMMARY"
-        row "$RUN_CLIPPY" "$CLIPPY_OUTCOME" "cargo clippy"
-        row "$RUN_FMT" "$FMT_OUTCOME" "cargo fmt --all -- --check"
-        row "$RUN_TEST" "$TEST_OUTCOME" "cargo test --locked --all-targets"
-        row "$RUN_AUDIT" "$AUDIT_OUTCOME" "cargo audit"
+        github_gate_row "$RUN_CLIPPY" "$CLIPPY_OUTCOME" "cargo clippy"
+        github_gate_row "$RUN_FMT" "$FMT_OUTCOME" "cargo fmt --all -- --check"
+        github_gate_row "$RUN_TEST" "$TEST_OUTCOME" "cargo test --locked --all-targets"
+        github_gate_row "$RUN_AUDIT" "$AUDIT_OUTCOME" "cargo audit"
 
-        failed=0
         if [ "$CLIPPY_OUTCOME" = "failure" ]; then
           echo "::error::cargo clippy found issues — see the cargo clippy step above" >&2
-          failed=1
         fi
         if [ "$FMT_OUTCOME" = "failure" ]; then
           echo "::error::cargo fmt --all -- --check found unformatted files — see the cargo fmt step above" >&2
-          failed=1
         fi
         if [ "$TEST_OUTCOME" = "failure" ]; then
           echo "::error::cargo test --locked --all-targets failed — see the cargo test step above" >&2
-          failed=1
         fi
         if [ "$AUDIT_OUTCOME" = "failure" ]; then
           echo "::error::cargo audit found vulnerabilities — see the cargo audit step above" >&2
-          failed=1
         fi
-        exit "$failed"
+        if ! github_gate_fail "$CLIPPY_OUTCOME" "$FMT_OUTCOME" "$TEST_OUTCOME" "$AUDIT_OUTCOME"; then
+          exit 1
+        fi

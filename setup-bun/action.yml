@@ -277,34 +277,24 @@ runs:
         AUDIT_OUTCOME: ${{ steps.audit.outcome }}
         TEST_OUTCOME: ${{ steps.test.outcome }}
       run: |
-        row() {
-          local enabled="$1" outcome="$2" label="$3"
-          if [ "$enabled" != 'true' ]; then
-            echo "| $label | — not run |" >> "$GITHUB_STEP_SUMMARY"
-          elif [ "$outcome" = "failure" ]; then
-            echo "| $label | ❌ fail |" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "| $label | ✅ pass |" >> "$GITHUB_STEP_SUMMARY"
-          fi
-        }
+        . "${GITHUB_ACTION_PATH}/../scripts/github-workflow-io.sh"
         {
           echo "## setup-bun audit/test gate"
           echo "| Check | Result |"
           echo "| --- | --- |"
         } >> "$GITHUB_STEP_SUMMARY"
-        row "$RUN_AUDIT" "$AUDIT_OUTCOME" "bun audit"
-        row "$RUN_TEST" "$TEST_OUTCOME" "bun test"
+        github_gate_row "$RUN_AUDIT" "$AUDIT_OUTCOME" "bun audit"
+        github_gate_row "$RUN_TEST" "$TEST_OUTCOME" "bun test"
 
-        failed=0
         if [ "$AUDIT_OUTCOME" = "failure" ]; then
           echo "::error::bun audit found a fixable advisory — see the bun audit step above" >&2
-          failed=1
         fi
         if [ "$TEST_OUTCOME" = "failure" ]; then
           echo "::error::bun test failed — see the bun test step above" >&2
-          failed=1
         fi
-        exit "$failed"
+        if ! github_gate_fail "$AUDIT_OUTCOME" "$TEST_OUTCOME"; then
+          exit 1
+        fi
 
     # Version-keyed rather than lockfile-keyed on purpose: Playwright's own CI caching guide
     # keys on the @playwright/test devDependency version specifically, because a browser build

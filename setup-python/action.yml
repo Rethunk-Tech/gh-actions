@@ -204,41 +204,29 @@ runs:
         AUDIT_OUTCOME: ${{ steps.audit.outcome }}
         TEST_OUTCOME: ${{ steps.test.outcome }}
       run: |
-        row() {
-          local enabled="$1" outcome="$2" label="$3"
-          if [ "$enabled" != 'true' ]; then
-            echo "| $label | — not run |" >> "$GITHUB_STEP_SUMMARY"
-          elif [ "$outcome" = "failure" ]; then
-            echo "| $label | ❌ fail |" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "| $label | ✅ pass |" >> "$GITHUB_STEP_SUMMARY"
-          fi
-        }
+        . "${GITHUB_ACTION_PATH}/../scripts/github-workflow-io.sh"
         {
           echo "## setup-python lint/audit/test gate"
           echo "| Check | Result |"
           echo "| --- | --- |"
         } >> "$GITHUB_STEP_SUMMARY"
-        row "$RUN_RUFF" "$RUFF_OUTCOME" "ruff check"
-        row "$RUN_RUFF_FORMAT" "$RUFF_FORMAT_OUTCOME" "ruff format --check"
-        row "$RUN_AUDIT" "$AUDIT_OUTCOME" "uv audit"
-        row "$RUN_TEST" "$TEST_OUTCOME" "uv run pytest"
+        github_gate_row "$RUN_RUFF" "$RUFF_OUTCOME" "ruff check"
+        github_gate_row "$RUN_RUFF_FORMAT" "$RUFF_FORMAT_OUTCOME" "ruff format --check"
+        github_gate_row "$RUN_AUDIT" "$AUDIT_OUTCOME" "uv audit"
+        github_gate_row "$RUN_TEST" "$TEST_OUTCOME" "uv run pytest"
 
-        failed=0
         if [ "$RUFF_OUTCOME" = "failure" ]; then
           echo "::error::ruff check found issues — see the ruff check step above" >&2
-          failed=1
         fi
         if [ "$RUFF_FORMAT_OUTCOME" = "failure" ]; then
           echo "::error::ruff format --check found unformatted files — see the step above" >&2
-          failed=1
         fi
         if [ "$AUDIT_OUTCOME" = "failure" ]; then
           echo "::error::uv audit found vulnerabilities — see the uv audit step above" >&2
-          failed=1
         fi
         if [ "$TEST_OUTCOME" = "failure" ]; then
           echo "::error::uv run pytest failed — see the pytest step above" >&2
-          failed=1
         fi
-        exit "$failed"
+        if ! github_gate_fail "$RUFF_OUTCOME" "$RUFF_FORMAT_OUTCOME" "$AUDIT_OUTCOME" "$TEST_OUTCOME"; then
+          exit 1
+        fi
