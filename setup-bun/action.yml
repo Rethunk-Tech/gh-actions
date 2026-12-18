@@ -320,6 +320,7 @@ runs:
         PLAYWRIGHT_BROWSERS: ${{ inputs.playwright-browsers }}
         LOCK_DIR: ${{ inputs.working-directory }}
       run: |
+        . "${GITHUB_ACTION_PATH}/../scripts/github-workflow-io.sh"
         browsers=$(printf '%s' "$PLAYWRIGHT_BROWSERS" | tr -s ' ' '-')
         echo "browsers=${browsers:-default}" >> "$GITHUB_OUTPUT"
         if [ -f package.json ]; then
@@ -327,12 +328,7 @@ runs:
         else
           version=unpinned
         fi
-        case "$version" in
-          *$'\n'*|*$'\r'*)
-            echo "::error::Playwright version from package.json contains a newline" >&2
-            exit 1
-            ;;
-        esac
+        github_require_single_line playwright-version "$version"
         # Only an exact version names one browser build. skip-install has no node_modules, so a
         # range reads bun.lock's pin, then the range's base version — never "unpinned", which
         # would restore a stale browser cache after a Playwright bump.

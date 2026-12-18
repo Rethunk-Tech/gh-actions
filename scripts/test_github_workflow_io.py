@@ -41,6 +41,16 @@ PATH_WRITES = (
         "NEXT_APP_DIR=${NEXT_APP_DIR}",
     ),
     (Path("setup-go/action.yml"), "go-version-file", 'dir=$(dirname "$path")'),
+    (
+        Path("setup-bun/action.yml"),
+        "playwright-version",
+        "version=$version",
+    ),
+    (
+        Path("setup-nextjs-bun/action.yml"),
+        "playwright-version",
+        "version=$version",
+    ),
 )
 
 

@@ -232,15 +232,11 @@ runs:
         PLAYWRIGHT_BROWSERS: ${{ inputs.playwright-browsers }}
         LOCK_DIR: ${{ inputs.working-directory }}
       run: |
+        . "${GITHUB_ACTION_PATH}/../scripts/github-workflow-io.sh"
         browsers=$(printf '%s' "$PLAYWRIGHT_BROWSERS" | tr -s ' ' '-')
         echo "browsers=${browsers:-default}" >> "$GITHUB_OUTPUT"
         version=$(bun --print "const p=require('./package.json'); (p.devDependencies&&p.devDependencies['@playwright/test'])||(p.dependencies&&p.dependencies['@playwright/test'])||(p.devDependencies&&p.devDependencies.playwright)||(p.dependencies&&p.dependencies.playwright)||'unpinned'" 2>/dev/null || echo unpinned)
-        case "$version" in
-          *$'\n'*|*$'\r'*)
-            echo "::error::Playwright version from package.json contains a newline" >&2
-            exit 1
-            ;;
-        esac
+        github_require_single_line playwright-version "$version"
         # Only an exact version names one browser build. With no installed node_modules at this
         # point, a package.json range reads bun.lock's pin, then its base version — never
         # "unpinned", which would restore a stale browser cache after a Playwright bump.
