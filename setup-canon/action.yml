@@ -9,7 +9,7 @@ inputs:
       Exact @rethunk/canon version to install. The default moves with this action's releases, so a
       caller that pins the action pins canon too.
     required: false
-    default: "0.2.0"
+    default: "0.3.0"
 
 runs:
   using: composite
@@ -35,7 +35,7 @@ runs:
       run: |
         # A range or a dist-tag would let an unreviewed release into the job.
         if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-          echo "::error::setup-canon: version must be an exact version such as 0.2.0"
+          echo "::error::setup-canon: version must be an exact version such as 0.3.0"
           exit 1
         fi
         bun install --global --exact "@rethunk/canon@$VERSION"

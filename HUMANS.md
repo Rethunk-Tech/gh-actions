@@ -399,7 +399,7 @@ The [canon](https://github.com/Rethunk-Tech/canon) CLI at a pinned version. `gat
 ```yaml
 - uses: Rethunk-Tech/gh-actions/setup-canon@v1.39
   # with:
-  #   version: "0.2.0"                   # default: the version this action's release pins
+  #   version: "0.3.0"                   # default: the version this action's release pins
 ```
 
 A repository that has `@rethunk/canon` in its devDependencies does not need this action: `gate` finds it in `node_modules`.
