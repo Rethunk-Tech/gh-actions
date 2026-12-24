@@ -1,0 +1,44 @@
+name: Setup canon
+description: >
+  Put a pinned canon CLI on PATH, so `gate` runs `canon verify` in CI as it does locally. Installs
+  Bun first when the job has none.
+
+inputs:
+  version:
+    description: >
+      Exact @rethunk/canon version to install. The default moves with this action's releases, so a
+      caller that pins the action pins canon too.
+    required: false
+    default: "0.2.0"
+
+runs:
+  using: composite
+  steps:
+    - name: Look for Bun
+      id: bun
+      shell: bash
+      run: |
+        if command -v bun >/dev/null; then
+          echo "present=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Setup Bun
+      if: steps.bun.outputs.present != 'true'
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version: "1.5.0"
+
+    - name: Install canon
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        # A range or a dist-tag would let an unreviewed release into the job.
+        if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+          echo "::error::setup-canon: version must be an exact version such as 0.2.0"
+          exit 1
+        fi
+        bun install --global --exact "@rethunk/canon@$VERSION"
+        bin="$(bun pm bin --global)"
+        echo "$bin" >> "$GITHUB_PATH"
+        "$bin/canon" --version

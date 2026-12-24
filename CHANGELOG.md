@@ -4,6 +4,10 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 
 ## [Unreleased]
 
+### Added
+
+- setup-canon: put a pinned canon CLI on PATH, so `gate` runs `canon verify` in CI.
+
 ### Changed
 
 - Pinned GitHub Actions updated: codeql-action, scorecard-action, setup-node and setup-uv.

@@ -392,6 +392,18 @@ A `toolchain` input is used only when working-directory has no `rust-toolchain.t
 file's `rustc -vV`. To check an older toolchain in such a repo, name it on the command:
 `cargo +1.98 check`.
 
+### `setup-canon`
+
+The [canon](https://github.com/Rethunk-Tech/canon) CLI at a pinned version. `gate` runs `canon verify` when canon is on PATH, so this one step before `gate` adds the check. Bun is installed too when the job has none.
+
+```yaml
+- uses: Rethunk-Tech/gh-actions/setup-canon@v1.39
+  # with:
+  #   version: "0.2.0"                   # default: the version this action's release pins
+```
+
+A repository that has `@rethunk/canon` in its devDependencies does not need this action: `gate` finds it in `node_modules`.
+
 ### `audit-bun`
 
 `bun audit --json` as a job gate that fails only when a fix exists: an advisory whose vulnerable

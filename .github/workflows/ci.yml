@@ -198,6 +198,27 @@ jobs:
   # both keys are `<os>-bun-<packageManager>-<lock hash>`, and the sibling's post-step save
   # is an exact hit if it lands first. Reset already deletes that prefix; the miss is lost
   # inside the run.
+  test-setup-canon:
+    name: setup-canon self-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./setup-canon
+      - name: assert canon judges this repository
+        run: canon verify .
+      - id: range
+        continue-on-error: true
+        uses: ./setup-canon
+        with:
+          version: latest
+      - name: assert a dist-tag is refused
+        env:
+          OUTCOME: ${{ steps.range.outcome }}
+        run: test "$OUTCOME" = failure
+
   test-setup-bun-cold:
     name: setup-bun self-test (cold cache)
     needs: reset-self-test-caches
@@ -2052,6 +2073,7 @@ jobs:
     needs:
       - lint
       - reset-self-test-caches
+      - test-setup-canon
       - test-setup-bun-cold
       - test-setup-bun-warm
       - test-setup-bun-extra-cache-cold
