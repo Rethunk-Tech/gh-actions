@@ -4,6 +4,8 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 
 ## [Unreleased]
 
+## [1.39] - 2026-12-24
+
 ### Added
 
 - setup-canon: put a pinned canon CLI on PATH, so `gate` runs `canon verify` in CI.
