@@ -46,6 +46,8 @@ for.
 
 ## Conventions every action here follows
 
+- **A changed default (tool version or input) needs every consumer already fixed, or a new
+  major.** It never ships in a "bump to latest" minor.
 - **No `actions/checkout`.** The caller does that first, before the `uses:` line — standard
   composite-action convention.
 - **No project-specific build/test steps** — those are commands that vary too much per repo to
