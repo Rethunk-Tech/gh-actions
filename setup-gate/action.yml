@@ -1,0 +1,31 @@
+name: Setup gate
+description: >
+  Put the pinned gate CLI on PATH. The version and its checksums live here, so a caller takes a
+  new gate with its next gh-actions bump instead of holding its own pin. Linux x86_64 and arm64.
+
+runs:
+  using: composite
+  steps:
+    - name: Install gate
+      shell: bash
+      env:
+        VERSION: v0.14.0
+        SHA256_X64: e8a803d4f1d5de5c10d79fb69547abad91637371179f746d255600630dd57779
+        SHA256_ARM64: 5a2cb3ee27ae30a68cfc30d15a7f3ee9ec8992b4a7fd72c4436999ab2f006ddf
+      run: |
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) arch=amd64 sha="$SHA256_X64" ;;
+          Linux-ARM64) arch=arm64 sha="$SHA256_ARM64" ;;
+          *)
+            echo "::error::setup-gate: no gate build for $RUNNER_OS-$RUNNER_ARCH"
+            exit 1
+            ;;
+        esac
+        dir="$RUNNER_TEMP/setup-gate"
+        mkdir -p "$dir"
+        curl --proto '=https' --connect-timeout 10 --max-time 60 --retry 18 --retry-delay 10 -fsSL -o "$dir/gate" \
+          "https://github.com/Rethunk-Tech/rethunk-gate-cli/releases/download/$VERSION/gate-linux-$arch"
+        echo "$sha  $dir/gate" | sha256sum -c -
+        chmod +x "$dir/gate"
+        echo "$dir" >> "$GITHUB_PATH"
+        "$dir/gate" --version

@@ -4,6 +4,10 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 
 ## [Unreleased]
 
+### Added
+
+- setup-gate: put the pinned, checksum-verified gate CLI (v0.14.0) on PATH, so callers need no gate pin of their own.
+
 ### Fixed
 
 - act-callers: a range with no behaviour change (markdown, descriptions, comment-only lines) stamps and exits without running act, and a scoped run starts only the callers of the changed actions.

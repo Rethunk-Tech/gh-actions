@@ -404,6 +404,14 @@ The [canon](https://github.com/Rethunk-Tech/canon) CLI at a pinned version. `gat
 
 A repository that has `@rethunk/canon` in its devDependencies does not need this action: `gate` finds it in `node_modules`.
 
+### `setup-gate`
+
+The [gate](https://github.com/Rethunk-Tech/rethunk-gate-cli) CLI at the version this action's release pins, checksum-verified, on PATH. Linux x86_64 and arm64 runners only; no inputs.
+
+```yaml
+- uses: Rethunk-Tech/gh-actions/setup-gate@v1.40
+```
+
 ### `audit-bun`
 
 `bun audit --json` as a job gate that fails only when a fix exists: an advisory whose vulnerable

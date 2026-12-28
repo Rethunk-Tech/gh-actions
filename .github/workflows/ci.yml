@@ -221,6 +221,18 @@ jobs:
           OUTCOME: ${{ steps.range.outcome }}
         run: test "$OUTCOME" = failure
 
+  test-setup-gate:
+    name: setup-gate self-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./setup-gate
+      - name: assert gate is on PATH
+        run: gate --list
+
   test-setup-bun-cold:
     name: setup-bun self-test (cold cache)
     needs: reset-self-test-caches
