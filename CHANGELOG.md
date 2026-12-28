@@ -4,6 +4,8 @@ Notable changes to the shared actions and workflows. Versions are `vN.M` tags; t
 
 ## [Unreleased]
 
+## [1.40] - 2026-12-28
+
 ### Added
 
 - setup-gate: put the pinned, checksum-verified gate CLI (v0.14.0) on PATH, so callers need no gate pin of their own.
