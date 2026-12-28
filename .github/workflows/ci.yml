@@ -2,8 +2,10 @@ name: CI
 
 on:
   push:
+    paths-ignore: ["*.md", ".github/pull_request_template.md"]
     branches: [main]
   pull_request:
+    paths-ignore: ["*.md", ".github/pull_request_template.md"]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
