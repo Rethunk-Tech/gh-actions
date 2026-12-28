@@ -45,6 +45,39 @@ class ActScope(unittest.TestCase):
             # A root-level doc reaches no action; a shared file may reach every one.
             self.assertEqual(scope_after("README.md"), (0, []))
             self.assertEqual(scope_after(".github/ci.yml")[0], 1)
+            # Markdown, descriptions and comments change nothing; heredoc and fixture text do.
+            git(repo, "reset", "-q", "--hard", base)
+            run = "cat <<EOF\n# data\nEOF\n# note\n"
+            files = {
+                "a/action.yml": "description: old\nruns:\n  steps:\n    - shell: bash\n      run: |\n"
+                + "".join(f"        {line}\n" for line in run.splitlines()),
+                "d/s.sh": run,
+                "d/p.py": '"""old."""\nx = 1  # note\n',
+                ".github/test-fixtures/CHANGELOG.md": "x",
+            }
+            for path, body in files.items():
+                (repo / path).parent.mkdir(parents=True, exist_ok=True)
+                (repo / path).write_text(body)
+            git(repo, "add", "-A")
+            git(repo, "commit", "-qm", "files")
+            before = git(repo, "rev-parse", "HEAD")
+
+            def after(path: str, old: str, new: str) -> int:
+                git(repo, "reset", "-q", "--hard", before)
+                (repo / path).write_text((repo / path).read_text().replace(old, new))
+                git(repo, "commit", "-qam", "edit")
+                code, actions = self.scope(repo, before)
+                return 2 if actions else code
+
+            self.assertEqual(after("a/action.yml", "description: old", "description: new"), 0)
+            self.assertEqual(after("a/action.yml", "# note", "# other"), 0)
+            self.assertEqual(after("a/action.yml", "# data", "# other"), 2)
+            self.assertEqual(after("d/s.sh", "# note", "# other"), 0)
+            self.assertEqual(after("d/s.sh", "# data", "# other"), 1)
+            self.assertEqual(after("d/p.py", "old", "new"), 0)
+            self.assertEqual(after("d/p.py", "x = 1", "x = 2"), 1)
+            self.assertEqual(after(".github/test-fixtures/CHANGELOG.md", "x", "y"), 1)
+
             # A base that is not an ancestor of the ref has no usable history.
             git(repo, "checkout", "-q", "--orphan", "other")
             git(repo, "commit", "-qm", "orphan", "--allow-empty")

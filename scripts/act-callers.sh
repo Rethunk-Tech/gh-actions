@@ -11,8 +11,9 @@
 # A full pass (self-tests and every caller ran and passed, none skipped, no ACT_CALLERS_ONLY) stamps REF's sha into
 # ~/.cache/nomad-hud/act-stamp, which nomad-hud's guard requires before a push, tag or pin bump, and each
 # action retested into act-stamp-actions ("action sha" lines). With a bare-stamped ancestor, the self-tests run
-# only the actions changed since it (plus their `$/` users, scripts/act-scope.sh) and write only their lines,
-# never the bare sha; other changes run every job and write both.
+# only the actions changed since it (plus their `$/` users, scripts/act-scope.sh) and their callers, and write
+# only their lines, never the bare sha; other changes run every job and write both. A range with no behaviour
+# change (scripts/behaviour_free.py) runs nothing and writes both.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -78,6 +79,29 @@ selftests_passed() {
     grep -q "Job succeeded" "$1"
 }
 
+# Scoped run: after a stamped sha, only the changed actions' test jobs and callers run;
+# an unresolvable change, or no stamped ancestor, runs them all.
+all_actions=() tested="" scope_set="" base=""
+for d in "$tmp/tree"/*/; do
+  [ -f "${d}action.yml" ] && all_actions+=("$(basename "$d")")
+done
+if [ -z "$only" ] && [ "$selftest" != 0 ]; then
+  tested=$(printf '%s\n' "${all_actions[@]}")
+  base=$(grep -m1 -E '^[0-9a-f]{40}$' "$stamp" 2>/dev/null || true)
+  if [ -z "${ACT_CALLERS_FULL:-}" ] && [ -n "$base" ] && scoped=$(act_scope "$here" "$tmp/tree" "$base" "$sha"); then
+    tested=$scoped scope_set=1
+  fi
+fi
+# Nothing changed behaviour since a sha that passed every job, so this one passes too.
+if [ -n "$scope_set" ] && [ -z "$tested" ] && [ -z "$selftest" ]; then
+  for a in "${all_actions[@]}"; do echo "$a $sha"; done >"$stamp-actions.tmp"
+  mv "$stamp-actions.tmp" "$stamp-actions"
+  echo "$sha" >"$stamp.tmp"
+  mv "$stamp.tmp" "$stamp"
+  echo "act-callers: no behaviour change since ${base:0:12}, stamped $ref"
+  exit 0
+fi
+
 # act-latest lacks tools GitHub's ubuntu runner ships; add each one only when missing, so callers'
 # own steps run as they do in CI. Docker's layer cache makes this a no-op after the first build.
 image=act-callers-runner:latest
@@ -95,7 +119,6 @@ RUN command -v google-chrome >/dev/null || { \
 DOCKERFILE
 
 fail=0 ran=0 skipped=0 selftested=0
-all_actions=() tested="" scope_set=""
 # ci.yml's self-tests are the only run of an action's own contract. Workarounds for act: the
 # rewritten tree is committed (gorelease refuses a dirty repo), and every run gets a fresh cache
 # dir because reset-self-test-caches needs `gh`, which the image lacks. Windows legs cannot run.
@@ -103,15 +126,7 @@ if [ -z "$only" ] && [ "$selftest" != 0 ]; then
   self="$tmp/self"
   cp -a "$tmp/tree" "$self"
   rewrite_self_refs "$self" "$sha"
-  # Scoped run: after a stamped sha, only the changed actions' test jobs run (the rest get a never-true `if`, since actionlint rejects a constant `false`);
-  # an unresolvable change, or no stamped ancestor, runs them all.
-  for d in "$tmp/tree"/*/; do
-    [ -f "${d}action.yml" ] && all_actions+=("$(basename "$d")")
-  done
-  tested=$(printf '%s\n' "${all_actions[@]}")
-  base=$(grep -m1 -E '^[0-9a-f]{40}$' "$stamp" 2>/dev/null || true)
-  if [ -z "${ACT_CALLERS_FULL:-}" ] && [ -n "$base" ] && scoped=$(act_scope "$here" "$tmp/tree" "$base" "$sha"); then
-    tested=$scoped scope_set=1
+  if [ -n "$scope_set" ]; then
     # The pre-push hook reruns this after a pass: a scope already stamped at this sha has nothing left to run.
     if [ -z "$selftest" ] && [ -n "$tested" ]; then
       stamped=1
@@ -159,6 +174,13 @@ while read -r repo wf job extra; do
     echo "act-callers: skip $repo (no clone at $dir)"
     skipped=$((skipped + 1))
     continue
+  fi
+  if [ -n "$scope_set" ]; then
+    used=0
+    for a in $tested; do
+      ! grep -q "Rethunk-Tech/gh-actions/$a@" "$dir/.github/workflows/$wf" || used=1
+    done
+    [ "$used" -eq 1 ] || continue
   fi
   # Every gh-actions pin the caller uses maps to this tree, with `$/` pointed at the caller's pin.
   mapfile -t pins < <(grep -ho 'Rethunk-Tech/gh-actions/[^@]*@[0-9a-f]\{40\}' "$dir/.github/workflows/$wf" | sed 's/.*@//' | sort -u)
@@ -233,7 +255,7 @@ for i in "${!c_name[@]}"; do
 done
 
 echo "act-callers: $ran caller job(s) run, $skipped skipped, ref $ref"
-if [ "$fail" -eq 0 ] && [ "$selftested" -eq 1 ] && [ "$ran" -gt 0 ] && [ "$skipped" -eq 0 ] && [ -z "$only" ]; then
+if [ "$fail" -eq 0 ] && [ "$selftested" -eq 1 ] && { [ "$ran" -gt 0 ] || [ -n "$scope_set" ]; } && [ "$skipped" -eq 0 ] && [ -z "$only" ]; then
   mkdir -p "$(dirname "$stamp")"
   # act-stamp-actions: one "action sha" line per action, kept from earlier runs unless retested now.
   for a in "${all_actions[@]}"; do
