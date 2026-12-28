@@ -2,8 +2,8 @@ name: Setup Next.js + Bun
 description: >
   Install Bun, restore its install-store cache, restore Next.js's .next/cache build cache,
   optionally install a Node.js runtime alongside Bun, optionally install Playwright browsers,
-  run `bun install`, and disable Next telemetry. Does not compose setup-bun (see AGENTS.md
-  for why) — duplicates its core steps directly. Single Next app per next-app-directory; for a
+  run `bun install`, and disable Next telemetry. Does not compose setup-bun (see
+  docs/setup-nextjs-bun.md for why) — duplicates its core steps directly. Single Next app per next-app-directory; for a
   multi-app repo, call this once per app (each with its own next-app-directory).
 
 inputs:
@@ -153,7 +153,7 @@ runs:
         # Resolved here (not inlined as inputs.*/env.* expressions in the cache steps below)
         # to keep this action safe at nesting depth 1; wrapping it in another local composite
         # reintroduces the actions/cache post-step context bug at depth 2
-        # (actions/runner#2009, #2030) — see AGENTS.md. Falls back to working-directory
+        # (actions/runner#2009, #2030) — see docs/setup-nextjs-bun.md. Falls back to working-directory
         # when next-app-directory is unset (the single-app case, e.g. no Bun workspace).
         NEXT_APP_DIR="${NEXT_APP_DIRECTORY_INPUT:-$WORKING_DIRECTORY}"
         github_require_single_line next-app-directory "$NEXT_APP_DIR"

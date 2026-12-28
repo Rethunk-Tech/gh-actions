@@ -1,7 +1,7 @@
 """Fail when setup-bun and setup-nextjs-bun diverge on shared steps.
 
 setup-nextjs-bun duplicates those steps instead of composing setup-bun (see
-AGENTS.md). A difference is allowed only where this file names it. Delete an
+docs/setup-nextjs-bun.md). A difference is allowed only where this file names it. Delete an
 exception once the two sides match again.
 """
 
