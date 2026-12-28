@@ -45,7 +45,7 @@ Rejected: wrapping it because a second caller "might" appear.
   repo (`AGENTS.md` "What this repo is").
 - **Do not nest a local composite inside another local composite.** The
   `actions/cache` path-resolution bug at nesting depth ≥2
-  (`AGENTS.md` setup-nextjs-bun section) is why `setup-nextjs-bun` duplicates
+  (`docs/setup-nextjs-bun.md`) is why `setup-nextjs-bun` duplicates
   steps. A Pages action that only wraps `actions/*` is fine; wrapping
   `setup-nextjs-bun` is not.
 

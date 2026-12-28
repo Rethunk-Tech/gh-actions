@@ -139,6 +139,8 @@ fi
 # action gates, while local detection would run the success-path checks.
 # The failing/vulnerable fixtures gated above stay excluded so detect does not
 # also run the success-path checks on trees that fail by design.
+# go-app-failing is excluded although CI only passes it as go-version-file.
+# bun-app-vulnerable is not excluded: biome and bun test pass there; only the audit gate fails.
 [detect]
 exclude = [
   "go-app-badconfig",

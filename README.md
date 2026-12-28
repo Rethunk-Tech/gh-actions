@@ -60,7 +60,7 @@ Full inputs/outputs, pinning practice, and the `setup-nextjs-bun` variant: [HUMA
 | Doc | For |
 | --- | --- |
 | [HUMANS.md](HUMANS.md) | Using an action from another repo — inputs, outputs, pinning |
-| [AGENTS.md](AGENTS.md) | Internals — conventions, testing, why `setup-nextjs-bun` doesn't compose `setup-bun` |
+| [AGENTS.md](AGENTS.md) | Internals — conventions and gate; testing in [docs/testing.md](docs/testing.md) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Commit style, testing before a PR, adding a new action |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting and trust boundary |
 

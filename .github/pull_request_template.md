@@ -4,7 +4,7 @@
 
 ## Verification
 
-[CONTRIBUTING.md](../CONTRIBUTING.md). Local: `gate` from the root. Action changes also need `act` against a real fixture ([AGENTS.md](../AGENTS.md#testing-an-action-before-committing-it)).
+[CONTRIBUTING.md](../CONTRIBUTING.md). Local: `gate` from the root. Action changes also need `act` against a real fixture ([docs/testing.md](../docs/testing.md)).
 
 ## Risk
 

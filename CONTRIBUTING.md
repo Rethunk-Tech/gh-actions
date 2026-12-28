@@ -24,7 +24,7 @@ Conventional commits: `type(scope): subject`, e.g. `feat(setup-go): add Go toolc
 
 3. Shellcheck every `run:` block in the file.
 4. Actually run the action with [`act`](https://github.com/nektos/act) against a real
-   fixture — see [AGENTS.md § Testing an action before committing it](AGENTS.md#testing-an-action-before-committing-it)
+   fixture — see [docs/testing.md](docs/testing.md)
    for the cold/warm-cache testing pattern and its gotchas. A schema-valid, shellcheck-clean
    action can still be functionally broken; only actually running it catches that.
 5. `.github/workflows/ci.yml` schema-validates every `action.yml`, checks undeclared inputs,
